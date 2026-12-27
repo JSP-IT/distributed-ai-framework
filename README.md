@@ -85,7 +85,8 @@ The pictures show example data. More of them: [English](docs/screenshots/) and [
 | One model on several computers (mode C) | Interface and calculation only, experimental, not connected to anything |
 | Controller and agent on Linux x64 | Built and tested |
 | Linux ARM64, macOS, Windows, Raspberry Pi | Built, **not yet tested on real devices** ([matrix](docs/hardware.md)) |
-| Ollama, llama.cpp, OpenAI-compatible servers | Tested against their documented interfaces with simulated servers, **not yet with real models** |
+| Ollama | Tried with real models on one Linux x64 computer without a graphics processor: `gemma3:4b` for texts and `embeddinggemma` for embeddings ([details](docs/hardware.md#ai-runtimes)) |
+| llama.cpp, other OpenAI-compatible servers | Tested against their documented interfaces with simulated servers, **not yet with real models** |
 
 Measured with the demo, where all three workers share a single four-core computer. Each may use one core and run two
 tasks at a time:

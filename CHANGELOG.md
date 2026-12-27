@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Changed
+
+- The documents tell that Ollama has been tried with real models, and what has not.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

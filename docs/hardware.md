@@ -58,8 +58,8 @@ x64 outside containers; it is not available in Docker's default settings.
 
 | Runtime | State |
 |---|---|
-| Ollama | Written against its documented API, tested with a simulated server |
-| llama.cpp `llama-server` | The same |
+| Ollama | Tried with Ollama 0.40 and the real models `gemma3:4b` (`inference.batch`) and `embeddinggemma` (`embedding.generate`), with one node on Linux x64 without a graphics processor. Several computers and graphics processors have not been tried with real models |
+| llama.cpp `llama-server` | Written against its documented API, tested with a simulated server |
 | Other OpenAI-compatible servers | The same; the example Python adapter is tested for real |
 | Cloud services with the same API | The same; off until the owner configures them |
 | Mock | For demos and tests; not a model |
