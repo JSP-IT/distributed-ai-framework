@@ -109,9 +109,11 @@ func Child(args []string, in io.Reader, out io.Writer) int {
 	}
 	if err != nil {
 		_ = p.out.Encode(message{Type: "failed", Error: handlers.Wrap(err)})
-		return 0
+	} else {
+		_ = p.out.Encode(message{Type: "done", Result: result})
 	}
-	_ = p.out.Encode(message{Type: "done", Result: result})
+	// The agent looks at the memory for the last time and then ends this process.
+	_, _ = io.Copy(io.Discard, in)
 	return 0
 }
 
@@ -212,12 +214,17 @@ func (r *Runner) Run(parent context.Context, t Task, b Broker, peak *Peak) (json
 	if err := cmd.Start(); err != nil {
 		return nil, &handlers.Error{Code: CodeProcess, Message: "the task process did not start: " + err.Error(), Retryable: true}
 	}
+	memory := &watcher{limitMB: t.MemoryMB, peak: peak, stop: stop}
+	memory.process, _ = process.NewProcess(int32(cmd.Process.Pid))
 	watched := make(chan struct{})
 	go func() {
 		defer close(watched)
-		watchMemory(ctx, cmd.Process.Pid, t.MemoryMB, peak, stop)
+		memory.run(ctx)
 	}()
 	result, err := converse(ctx, t, b, json.NewEncoder(stdin), json.NewDecoder(stdout))
+	if ctx.Err() == nil && !memory.look() { // it grew too much between two looks
+		result, err = nil, context.Cause(ctx)
+	}
 	stop(nil) // whatever the process still does, it has nothing more to say
 	_ = stdin.Close()
 	_ = cmd.Wait()
@@ -276,25 +283,37 @@ func converse(ctx context.Context, t Task, b Broker, out *json.Encoder, in *json
 	}
 }
 
-// watchMemory ends a process that uses more than its share.
-func watchMemory(ctx context.Context, pid, limitMB int, peak *Peak, stop context.CancelCauseFunc) {
-	p, err := process.NewProcess(int32(pid))
-	if err != nil {
-		return
+// watcher ends a process that uses more than its share of memory.
+type watcher struct {
+	process *process.Process
+	limitMB int
+	peak    *Peak
+	stop    context.CancelCauseFunc
+}
+
+// look measures once and tells whether the process may go on.
+func (w *watcher) look() bool {
+	if w.process == nil {
+		return true
 	}
+	m, err := w.process.MemoryInfo()
+	if err != nil || m == nil {
+		return true
+	}
+	mb := uint32(m.RSS >> 20)
+	for old := w.peak.v.Load(); mb > old && !w.peak.v.CompareAndSwap(old, mb); old = w.peak.v.Load() {
+	}
+	if int(mb) > w.limitMB {
+		w.stop(&handlers.Error{Code: CodeMemoryLimit, Message: fmt.Sprintf("the task used more than its %d MB of memory", w.limitMB)})
+		return false
+	}
+	return true
+}
+
+func (w *watcher) run(ctx context.Context) {
 	tick := time.NewTicker(200 * time.Millisecond)
 	defer tick.Stop()
-	for {
-		if m, err := p.MemoryInfo(); err == nil && m != nil {
-			mb := uint32(m.RSS >> 20)
-			if mb > peak.v.Load() {
-				peak.v.Store(mb)
-			}
-			if int(mb) > limitMB {
-				stop(&handlers.Error{Code: CodeMemoryLimit, Message: fmt.Sprintf("the task used more than its %d MB of memory", limitMB)})
-				return
-			}
-		}
+	for w.look() {
 		select {
 		case <-ctx.Done():
 			return

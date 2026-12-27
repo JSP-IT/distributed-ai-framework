@@ -21,6 +21,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -60,6 +61,24 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+// logBuffer collects a log that a test may read at the same time.
+type logBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *logBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *logBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
 // --- Cluster ------------------------------------------------------------------------------------------------------------
 
 type cluster struct {
@@ -70,7 +89,7 @@ type cluster struct {
 	grpc   string
 	stop   func()
 	admin  *client
-	logs   *bytes.Buffer
+	logs   *logBuffer
 	router routers.Router
 }
 
@@ -114,7 +133,7 @@ func newCluster(t *testing.T, env map[string]string) *cluster {
 	t.Helper()
 	key := make([]byte, 32)
 	_, _ = rand.Read(key)
-	c := &cluster{t: t, dbURL: database(t), logs: &bytes.Buffer{}, env: map[string]string{
+	c := &cluster{t: t, dbURL: database(t), logs: &logBuffer{}, env: map[string]string{
 		"DAF_SECRET_KEY": base64.StdEncoding.EncodeToString(key), "DAF_HTTP_ADDR": "127.0.0.1:0", "DAF_GRPC_ADDR": "127.0.0.1:0",
 		"DAF_ADMIN_EMAIL": adminEmail, "DAF_ADMIN_PASSWORD": password, "DAF_HEARTBEAT_SECONDS": "1", "DAF_LEASE_SECONDS": "3",
 	}}
@@ -380,7 +399,7 @@ type node struct {
 	config string
 	data   string
 	cmd    *exec.Cmd
-	log    *bytes.Buffer
+	log    *logBuffer
 	env    []string
 }
 
@@ -438,7 +457,7 @@ func (n *node) write(limits, extra string) {
 
 func (n *node) start(token string) {
 	n.c.t.Helper()
-	n.log = &bytes.Buffer{}
+	n.log = &logBuffer{}
 	n.cmd = exec.Command(os.Args[0], agentArg, n.config)
 	n.cmd.Env = append(append(os.Environ(), "DAF_ENROLL_TOKEN="+token), n.env...)
 	n.cmd.Stderr = n.log

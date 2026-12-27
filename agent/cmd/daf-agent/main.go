@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	_ "embed"
 	"errors"
@@ -143,8 +144,11 @@ func readToken(file string) (string, error) {
 		return t, nil
 	}
 	fmt.Fprint(os.Stderr, "Enrollment token: ")
-	raw, err := io.ReadAll(io.LimitReader(os.Stdin, 4096))
-	return strings.TrimSpace(string(raw)), err
+	line, err := bufio.NewReader(io.LimitReader(os.Stdin, 4096)).ReadString('\n')
+	if errors.Is(err, io.EOF) && line != "" {
+		err = nil
+	}
+	return strings.TrimSpace(line), err
 }
 
 func owner(o *agent.Owner, command string) error {
