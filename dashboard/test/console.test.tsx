@@ -62,7 +62,7 @@ const answers = (role: string, language = 'en'): Record<string, unknown> => ({
   '/overview': { nodes: { total: 1, online: 1, accepting: 1 }, resources: { cpuCores: 4, cpuPercent: 40, memoryTotalMb: 4096, memoryAvailableMb: 2048, gpus: 0, gpuMemoryMb: 0, slots: 2, runningTasks: 1 }, tasks: { queued: 0, blocked: 0, running: 1 }, jobs: { open: 1, succeeded: 0, partial: 0, failed: 0 }, openNotifications: 3, pendingEnrollments: 0 },
   '/nodes': { items: [node] },
   '/nodes/n1': node,
-  '/users': { items: [{ id: 'x', email: 'b@example.com', displayName: 'Bo', role: 'operator', language: 'en', disabled: false, createdAt: '2026-12-01T10:00:00Z', lastLoginAt: null }] },
+  '/users': { items: [{ id: 'x', email: 'b@example.com', displayName: 'Bo', role: 'operator', language: 'en', disabled: false, createdAt: '2026-12-01T10:00:00Z', lastLoginAt: null, singleSignOn: false }] },
   '/tokens': { items: [{ id: 'k', name: 'ci', role: 'operator', maxClassification: 'internal', createdBy: 'user:a@example.com', createdAt: '2026-12-01T10:00:00Z', expiresAt: null, lastUsedAt: null, revokedAt: null }] },
   '/audit': { items: [{ id: 'l', at: '2026-12-01T10:00:00Z', actor: 'user:a@example.com', action: 'login', target: 'u', detail: {}, address: '127.0.0.1' }] },
 });
@@ -71,16 +71,22 @@ describe('the console', () => {
   let calls: { method: string; path: string; body?: string }[];
   let role: string | null;
   let language: string;
+  let methods: Record<string, unknown>;
+  let ended: Response | null; // the answer to signing out
   beforeEach(() => {
     calls = [];
     role = 'admin';
     language = 'en';
+    methods = { password: true, singleSignOn: false, providerName: '', signedOut: false, redirect: false };
+    ended = null;
     vi.stubGlobal('EventSource', class { addEventListener() {} close() {} });
     vi.stubGlobal('scrollTo', () => {});
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const path = url.replace('/api/v1', '');
       calls.push({ method: init.method!, path, ...(init.body ? { body: init.body as string } : {}) });
+      if (path === '/auth/methods') return Response.json(methods);
       if (!role) return Response.json({ code: 'unauthenticated', detail: 'sign in' }, { status: 401 });
+      if (path === '/auth/logout' && ended) return ended;
       if (path === '/me' && init.method === 'PATCH') language = (JSON.parse(init.body as string) as { language: string }).language;
       if (init.method !== 'GET') return new Response(null, { status: 204 });
       return Response.json(answers(role, language)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
@@ -143,6 +149,67 @@ describe('the console', () => {
     open('/nodes/n1');
     await screen.findByRole('heading', { level: 1, name: 'worker-1' });
     for (const name of ['Pause', 'Emergency stop', 'Save']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  describe('with single sign-on', () => {
+    let went: string[];
+    beforeEach(() => {
+      went = [];
+      role = null;
+      methods = { password: false, singleSignOn: true, providerName: '', signedOut: false, redirect: true };
+      const real = window.location;
+      const go = (to: string) => void went.push(to);
+      vi.stubGlobal('location', { protocol: real.protocol, hostname: real.hostname, pathname: '/jobs/7', search: '?tab=tasks', assign: go, replace: go });
+    });
+    afterEach(() => document.querySelector('meta[name="signin-problem"]')?.remove());
+    const way = '/auth/oidc/login?next=%2Fjobs%2F7%3Ftab%3Dtasks&ui_locales=en';
+
+    it('goes straight to the sign-in service when there is nothing to ask', async () => {
+      open('/jobs/7');
+      await waitFor(() => expect(went).toEqual([`${way}&auto=1`]));
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('shows one button after signing out', async () => {
+      methods = { ...methods, signedOut: true, redirect: false };
+      open('/jobs/7');
+      expect(await screen.findByText('You have signed out.')).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'Sign in with single sign-on' }).getAttribute('href')).toBe(way);
+      expect(screen.queryByLabelText('Password')).toBeNull();
+      expect(went).toEqual([]);
+    });
+
+    it('has both ways when passwords are in use', async () => {
+      methods = { ...methods, password: true, redirect: false, providerName: 'Example' };
+      open('/');
+      expect(await screen.findByRole('link', { name: 'Sign in with Example' })).toBeTruthy();
+      expect(screen.getByLabelText('Password')).toBeTruthy();
+    });
+
+    it('tells why it did not lead in, and does not go there again', async () => {
+      localStorage.setItem('daf-language', 'fi');
+      document.head.insertAdjacentHTML('beforeend', '<meta name="signin-problem" content="no_access" />');
+      open('/auth/oidc/callback');
+      expect((await screen.findByRole('alert')).textContent).toBe('Sinulla ei ole pääsyä tähän sovellukseen. Pyydä sitä ylläpitäjältä.');
+      expect(screen.getByRole('link', { name: 'Kirjaudu: kertakirjautuminen' })).toBeTruthy();
+      expect(went).toEqual([]);
+    });
+
+    it('signs out from the sign-in service too', async () => {
+      role = 'admin';
+      ended = Response.json({ location: 'https://auth.example.com/logout' });
+      open('/');
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+      await waitFor(() => expect(went).toEqual(['https://auth.example.com/logout']));
+    });
+
+    it('people are not added or given passwords here', async () => {
+      role = 'admin';
+      open('/access');
+      expect(await screen.findByText(/People are added and removed in the sign-in service/)).toBeTruthy();
+      expect(screen.queryByText('Add a user')).toBeNull();
+      expect(screen.getAllByText('Add a token').length).toBeGreaterThan(0);
+    });
   });
 
   describe('with other applications', () => {

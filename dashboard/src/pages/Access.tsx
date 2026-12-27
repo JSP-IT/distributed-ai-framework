@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { call, useAct, useList, type ApiToken, type User } from '../api.ts';
+import { call, useAct, useGet, useList, type ApiToken, type SignInMethods, type User } from '../api.ts';
 import { useMe } from '../App.tsx';
 import { useI18n, type Language } from '../i18n/index.tsx';
 import { chooseTheme, useTheme } from '../theme.ts';
@@ -14,6 +14,7 @@ export function AccessPage() {
   const { me, admin } = useMe();
   const users = useList<User>('/users');
   const tokens = useList<ApiToken>('/tokens');
+  const passwords = useGet<SignInMethods>('/auth/methods', 600_000).data?.password;
   const blankUser = { email: '', displayName: '', role: 'viewer', password: '', language: 'en' };
   const [user, setUser] = useState(blankUser);
   const blankToken = { name: '', role: 'operator', maxClassification: 'internal', expiresInDays: 365 };
@@ -32,7 +33,7 @@ export function AccessPage() {
               {list.map((u) => (
                 <tr key={u.id}>
                   <td>{u.displayName}{u.disabled && <span className="hint">{t('access.closed')}</span>}</td><td>{u.email}</td>
-                  <td>{!admin ? code('role', u.role) : <select aria-label={`${t('access.role')}: ${u.email}`} value={u.role} disabled={u.id === me.id} onChange={(e) => change.mutate({ id: u.id, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{code('role', r)}</option>)}</select>}</td>
+                  <td>{!admin ? code('role', u.role) : <select aria-label={`${t('access.role')}: ${u.email}`} value={u.role} disabled={u.id === me.id} onChange={(e) => change.mutate({ id: u.id, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{code('role', r)}</option>)}</select>}{u.singleSignOn && <span className="hint">{t('access.managed')}</span>}</td>
                   <td>{time(u.lastLoginAt)}</td>
                   <td>{admin && u.id !== me.id && (u.disabled ? <button type="button" onClick={() => change.mutate({ id: u.id, disabled: false })}>{t('access.open')}</button>
                     : <ConfirmButton label={t('access.close')} text={t('access.close_text', { name: u.email })} onYes={() => change.mutate({ id: u.id, disabled: true })} />)}</td>
@@ -41,7 +42,9 @@ export function AccessPage() {
             </Table>
           )}
         </Loaded>
-        {admin && <details>
+        {admin && users.items?.some((u) => u.singleSignOn) && <p className="quiet-text">{t('access.managed_note')}</p>}
+        {admin && passwords === false && <p className="quiet-text">{t('access.only_sso')}</p>}
+        {admin && passwords && <details>
           <summary>{t('access.add_user')}</summary>
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); addUser.mutate(); }}>
             <div className="fields">

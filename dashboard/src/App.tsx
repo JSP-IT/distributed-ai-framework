@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useEffectEvent, useState } from 'react';
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ApiError, call, useGet, useLive, type Me, type Overview } from './api.ts';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
 import type { Key } from './i18n/en.ts';
@@ -82,6 +82,13 @@ const menu: { title: Key; items: [string, Key, ('admin' | 'auditor')?][] }[] = [
   { title: 'nav.administration', items: [['/notifications', 'nav.notifications'], ['/access', 'nav.access', 'auditor'], ['/audit', 'nav.audit', 'auditor']] },
 ];
 
+/** Ends the session here and, when it came from single sign-on, at the sign-in service too. */
+async function signOut(client: QueryClient) {
+  const end = await call<{ location: string } | undefined>('POST', '/auth/logout').catch(() => undefined);
+  if (end) location.assign(end.location);
+  else await client.resetQueries();
+}
+
 function Layout() {
   const { t } = useI18n();
   const { me, ...may } = useMe();
@@ -122,7 +129,7 @@ function Layout() {
           ))}
           <div className="who">
             <NavLink to="/profile">{me.displayName || me.name}</NavLink>
-            <button type="button" className="link" onClick={() => void call('POST', '/auth/logout').finally(() => client.resetQueries())}>{t('nav.logout')}</button>
+            <button type="button" className="link" onClick={() => void signOut(client)}>{t('nav.logout')}</button>
           </div>
         </nav>
       </div>

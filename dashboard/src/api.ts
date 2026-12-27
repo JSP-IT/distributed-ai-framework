@@ -26,6 +26,7 @@ export type Notification = S['Notification'];
 export type AuditEntry = S['AuditEntry'];
 export type User = S['User'];
 export type ApiToken = S['ApiToken'];
+export type SignInMethods = S['SignInMethods'];
 
 export class ApiError extends Error {
   constructor(
@@ -95,6 +96,7 @@ const concerns: Record<string, string[]> = {
   enrollments: ['enrollment', 'overview'],
   notifications: ['notifications', 'overview'],
   workloads: ['workloads'],
+  session: ['me'], // it has ended
 };
 
 export function refresh(client: QueryClient, topics: string[]) {

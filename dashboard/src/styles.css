@@ -332,7 +332,7 @@ line.grid { stroke: var(--grid); stroke-width: 1; }
 .login { display: grid; place-content: center; min-height: 100vh; padding: 20px; }
 .login form { width: min(400px, calc(100vw - 32px)); padding: 28px; }
 .login-brand { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
-.login .primary { width: 100%; justify-content: center; margin-bottom: 18px; }
+.login .primary, .login a.button { width: 100%; justify-content: center; margin-bottom: 18px; }
 
 @media (max-width: 1000px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
