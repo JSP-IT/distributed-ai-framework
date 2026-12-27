@@ -1,0 +1,5561 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Distributed AI Framework",
+    "version": "0.1.0",
+    "description": "The integration API of the controller. Programs sign in with an API token (Authorization: Bearer daf_…) that an administrator makes in the console. The API never runs commands: a job names an approved workload and gives it data.",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    },
+    "contact": {
+      "name": "JSP-IT Solutions",
+      "url": "https://github.com/JSP-IT/distributed-ai-framework"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8520",
+      "description": "The default local address"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    },
+    {
+      "session": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Health, version and this description"
+    },
+    {
+      "name": "Session",
+      "description": "Signing in"
+    },
+    {
+      "name": "Cluster",
+      "description": "The whole cluster"
+    },
+    {
+      "name": "Nodes",
+      "description": "Single nodes"
+    },
+    {
+      "name": "Enrollment",
+      "description": "New nodes"
+    },
+    {
+      "name": "Workloads",
+      "description": "Definitions of the approved work"
+    },
+    {
+      "name": "Jobs",
+      "description": "Jobs, tasks and results"
+    },
+    {
+      "name": "Governance",
+      "description": "Notifications, audit log and access"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Health"
+        ],
+        "summary": "The program is running",
+        "security": [],
+        "description": "The program is running.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "ready",
+        "tags": [
+          "Health"
+        ],
+        "summary": "The controller can work",
+        "security": [],
+        "description": "The controller can work.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "tags": [
+          "Health"
+        ],
+        "summary": "This document",
+        "security": [],
+        "description": "This document.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/info": {
+      "get": {
+        "operationId": "info",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Version and limits",
+        "x-role": "viewer",
+        "description": "Version and limits. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "prometheus",
+        "tags": [
+          "Health"
+        ],
+        "summary": "Metrics for Prometheus",
+        "x-role": "viewer",
+        "description": "Gauges in the Prometheus text format; give an API token of a viewer. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign in",
+        "security": [],
+        "description": "Starts a session of 12 hours in a cookie. Requests that change something then need the header X-Requested-With with any value. Programs use an API token instead.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "429": {
+            "$ref": "#/components/responses/E429"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign out",
+        "x-role": "viewer",
+        "description": "Sign out. Needs the role viewer or higher.",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "me",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Who am I",
+        "x-role": "viewer",
+        "description": "Who am I. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeMe",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Change my name or language",
+        "x-role": "viewer",
+        "description": "Change my name or language. Needs the role viewer or higher.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "fi"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "operationId": "overview",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "The state of the cluster",
+        "x-role": "viewer",
+        "description": "The state of the cluster. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Overview"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "events",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Follow changes",
+        "x-role": "viewer",
+        "description": "Server-Sent Events. Each event is called change and its data is {\"topics\": [\"jobs\", \"nodes\"]}. It tells what to read again and carries no other data. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/cluster/metrics": {
+      "get": {
+        "operationId": "clusterMetrics",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "History of the whole cluster",
+        "x-role": "viewer",
+        "description": "History of the whole cluster. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2160,
+              "default": 1
+            },
+            "description": "How far back"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Metric"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "operationId": "stats",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Performance",
+        "x-role": "viewer",
+        "description": "Performance. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "hours",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2160,
+              "default": 24
+            },
+            "description": "How far back"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/models": {
+      "get": {
+        "operationId": "models",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Models on the connected nodes",
+        "x-role": "viewer",
+        "description": "Models on the connected nodes. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ModelInfo"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes": {
+      "get": {
+        "operationId": "nodes",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "List nodes",
+        "x-role": "viewer",
+        "description": "List nodes. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "revoked",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Also the revoked ones"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Node"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}": {
+      "get": {
+        "operationId": "node",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "One node",
+        "x-role": "viewer",
+        "description": "One node. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Node"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeNode",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Change a node's name, labels or policy",
+        "x-role": "admin",
+        "description": "Change a node's name, labels or policy. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeChange"
+              },
+              "examples": {
+                "limits": {
+                  "summary": "At most two tasks, at night",
+                  "value": {
+                    "policy": {
+                      "maxConcurrentTasks": 2,
+                      "schedule": [
+                        {
+                          "days": [
+                            "mon",
+                            "tue",
+                            "wed",
+                            "thu",
+                            "fri"
+                          ],
+                          "from": "18:00",
+                          "to": "07:00"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/metrics": {
+      "get": {
+        "operationId": "nodeMetrics",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "History of a node",
+        "x-role": "viewer",
+        "description": "History of a node. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2160,
+              "default": 1
+            },
+            "description": "How far back"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Metric"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/pause": {
+      "post": {
+        "operationId": "pauseNode",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Take no new tasks",
+        "x-role": "operator",
+        "description": "Take no new tasks. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/resume": {
+      "post": {
+        "operationId": "resumeNode",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "End the controller's pause or stop",
+        "x-role": "operator",
+        "description": "Ends the controller's pause or stop. The owner's own pause or stop stays. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/stop": {
+      "post": {
+        "operationId": "stopNode",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Emergency stop: stop the running tasks too",
+        "x-role": "operator",
+        "description": "Emergency stop: stop the running tasks too. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/nodes/{id}/revoke": {
+      "post": {
+        "operationId": "revokeNode",
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Remove a node for good",
+        "x-role": "admin",
+        "description": "Its certificates stop working at once and its tasks go to other nodes. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/enrollment/tokens": {
+      "get": {
+        "operationId": "enrollmentTokens",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "List enrollment tokens",
+        "x-role": "admin",
+        "description": "List enrollment tokens. Needs the role admin or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EnrollmentToken"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createEnrollmentToken",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "Make a one-time enrollment token",
+        "x-role": "admin",
+        "description": "The token is shown only in this answer. It works once and only lets a node ask for membership. Needs the role admin or higher.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "expiresInHours": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720,
+                    "default": 24
+                  }
+                },
+                "required": [
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/enrollment/tokens/{id}": {
+      "delete": {
+        "operationId": "revokeEnrollmentToken",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "Withdraw an unused token",
+        "x-role": "admin",
+        "description": "Withdraw an unused token. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/enrollment/requests": {
+      "get": {
+        "operationId": "enrollments",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "List membership requests",
+        "x-role": "admin",
+        "description": "List membership requests. Needs the role admin or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Enrollment"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/api/v1/enrollment/requests/{id}/approve": {
+      "post": {
+        "operationId": "approveEnrollment",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "Approve a node",
+        "x-role": "admin",
+        "description": "Approve a node. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nodeId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "nodeId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/api/v1/enrollment/requests/{id}/reject": {
+      "post": {
+        "operationId": "rejectEnrollment",
+        "tags": [
+          "Enrollment"
+        ],
+        "summary": "Reject a node",
+        "x-role": "admin",
+        "description": "Reject a node. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/api/v1/workloads": {
+      "get": {
+        "operationId": "workloads",
+        "tags": [
+          "Workloads"
+        ],
+        "summary": "List workload definitions",
+        "x-role": "viewer",
+        "description": "List workload definitions. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Workload"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWorkload",
+        "tags": [
+          "Workloads"
+        ],
+        "summary": "Make a customized definition",
+        "x-role": "admin",
+        "description": "Makes a draft from an existing handler with its own defaults and locked parameters. It can be used after an administrator has approved it. Needs the role admin or higher.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWorkload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "version",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/workloads/{name}/{version}/status": {
+      "put": {
+        "operationId": "setWorkloadStatus",
+        "tags": [
+          "Workloads"
+        ],
+        "summary": "Approve (sign) or disable a definition",
+        "x-role": "admin",
+        "description": "Approve (sign) or disable a definition. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name"
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Version"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "disabled"
+                    ]
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs": {
+      "post": {
+        "operationId": "submitJob",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Submit a job",
+        "x-role": "operator",
+        "description": "Submit a job. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "The same key with the same request gives the same job with status 200, so a request can be sent again safely."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewJob"
+              },
+              "examples": {
+                "batch": {
+                  "summary": "One workload over many items",
+                  "value": {
+                    "name": "Summaries",
+                    "workload": "text.summarize",
+                    "params": {
+                      "maxSentences": 2
+                    },
+                    "items": [
+                      {
+                        "id": "note-1",
+                        "input": {
+                          "text": "The office moves in March. The new address is near the station."
+                        }
+                      }
+                    ]
+                  }
+                },
+                "pipeline": {
+                  "summary": "Stages that use each other's results",
+                  "value": {
+                    "name": "Incoming documents",
+                    "mode": "pipeline",
+                    "items": [
+                      {
+                        "id": "a.md",
+                        "input": {
+                          "content": "# Invoice\n\nTotal 240 euros.",
+                          "contentType": "text/markdown"
+                        }
+                      }
+                    ],
+                    "stages": [
+                      {
+                        "name": "extract",
+                        "workload": "document.process"
+                      },
+                      {
+                        "name": "classify",
+                        "workload": "document.classify",
+                        "dependsOn": [
+                          "extract"
+                        ],
+                        "input": {
+                          "text": "$stages.extract.text"
+                        },
+                        "params": {
+                          "labels": [
+                            {
+                              "name": "invoice"
+                            },
+                            {
+                              "name": "contract"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "summarize",
+                        "workload": "text.summarize",
+                        "dependsOn": [
+                          "extract"
+                        ],
+                        "input": {
+                          "text": "$stages.extract.text"
+                        }
+                      },
+                      {
+                        "name": "combine",
+                        "workload": "results.combine",
+                        "scope": "job",
+                        "dependsOn": [
+                          "classify",
+                          "summarize"
+                        ],
+                        "input": {
+                          "items": {
+                            "$each": {
+                              "id": "$itemId",
+                              "label": "$stages.classify.label",
+                              "summary": "$stages.summarize.summary"
+                            }
+                          }
+                        },
+                        "params": {
+                          "requiredFields": [
+                            "label",
+                            "summary"
+                          ],
+                          "groupBy": "label"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "The job's address",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "200": {
+            "description": "This request was sent before; the same job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "jobs",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "List jobs",
+        "x-role": "viewer",
+        "description": "List jobs. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One or more, with commas between"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the name"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Continue after this job"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "description": "Most entries in the answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Job"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}": {
+      "get": {
+        "operationId": "job",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "One job",
+        "x-role": "viewer",
+        "description": "One job. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteJob",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Delete a finished job with its data",
+        "x-role": "operator",
+        "description": "Delete a finished job with its data. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelJob",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Cancel a job",
+        "x-role": "operator",
+        "description": "Cancel a job. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/retry": {
+      "post": {
+        "operationId": "retryJob",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Run the failed tasks again",
+        "x-role": "operator",
+        "description": "Run the failed tasks again. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/tasks": {
+      "get": {
+        "operationId": "jobTasks",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Tasks of a job",
+        "x-role": "viewer",
+        "description": "Tasks of a job. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Stage"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One or more, with commas between"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            },
+            "description": "Most entries in the answer"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Skip this many"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Task"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/jobs/{id}/results": {
+      "get": {
+        "operationId": "jobResults",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Results in the order of the items",
+        "x-role": "viewer",
+        "description": "Can be read while the job runs. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          },
+          {
+            "name": "stage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Stage; the last stages when missing"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "jsonl"
+              ],
+              "default": "json"
+            },
+            "description": "json gives a page, jsonl everything"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 200
+            },
+            "description": "Most entries in the answer"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "Skip this many"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Results"
+                }
+              },
+              "application/jsonl": {
+                "schema": {
+                  "type": "string",
+                  "description": "One Result on each line"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{id}": {
+      "get": {
+        "operationId": "task",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "One task with its data and history",
+        "x-role": "viewer",
+        "description": "One task with its data and history. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/queue": {
+      "get": {
+        "operationId": "queue",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "What waits and why",
+        "x-role": "viewer",
+        "description": "What waits and why. Needs the role viewer or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QueueEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
+    "/api/v1/attempts": {
+      "get": {
+        "operationId": "attempts",
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Execution history",
+        "x-role": "viewer",
+        "description": "Execution history. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "node",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only this node"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "One or more, with commas between"
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Continue before this time"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Most entries in the answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Attempt"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "operationId": "notifications",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "List notifications",
+        "x-role": "viewer",
+        "description": "List notifications. Needs the role viewer or higher.",
+        "parameters": [
+          {
+            "name": "open",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only the ones that nobody has acknowledged"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Most entries in the answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Notification"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/acknowledge": {
+      "post": {
+        "operationId": "acknowledgeAll",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Acknowledge all notifications",
+        "x-role": "operator",
+        "description": "Acknowledge all notifications. Needs the role operator or higher.",
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{id}/acknowledge": {
+      "post": {
+        "operationId": "acknowledge",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Acknowledge a notification",
+        "x-role": "operator",
+        "description": "Acknowledge a notification. Needs the role operator or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "operationId": "audit",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Audit log",
+        "x-role": "admin",
+        "description": "Audit log. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Beginning of the action, for example node."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Continue after this line"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Most entries in the answer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AuditEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "users",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "List users",
+        "x-role": "admin",
+        "description": "List users. Needs the role admin or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/User"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Add a user",
+        "x-role": "admin",
+        "description": "Add a user. Needs the role admin or higher.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "patch": {
+        "operationId": "changeUser",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Change a user",
+        "x-role": "admin",
+        "description": "Change a user. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "operationId": "apiTokens",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "List API tokens",
+        "x-role": "admin",
+        "description": "List API tokens. Needs the role admin or higher.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ApiToken"
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createApiToken",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Make an API token",
+        "x-role": "admin",
+        "description": "Make an API token. Needs the role admin or higher.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewApiToken"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "Shown only in this answer."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/E400"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "413": {
+            "$ref": "#/components/responses/E413"
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{id}": {
+      "delete": {
+        "operationId": "revokeApiToken",
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Withdraw an API token",
+        "x-role": "admin",
+        "description": "Withdraw an API token. Needs the role admin or higher.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API token"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "daf_session",
+        "description": "The console's session"
+      }
+    },
+    "responses": {
+      "E400": {
+        "description": "The request is not valid JSON",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E401": {
+        "description": "Not signed in",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E403": {
+        "description": "The role or the classification does not allow it",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E404": {
+        "description": "Not found",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E409": {
+        "description": "The state does not allow it",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E413": {
+        "description": "The request is too large",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E422": {
+        "description": "A value is not valid",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E429": {
+        "description": "Too many attempts",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "E503": {
+        "description": "The database does not answer",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable code for programs."
+          },
+          "detail": {
+            "type": "string",
+            "description": "Text for people."
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "description": "An error, as RFC 9457 describes."
+      },
+      "Id": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "Status": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "Info": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "apiVersion": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "classifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "apiVersion",
+          "modes",
+          "classifications",
+          "categories",
+          "limits"
+        ],
+        "additionalProperties": false
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Empty for an API token."
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fi"
+            ]
+          },
+          "maxClassification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "displayName",
+          "email",
+          "role",
+          "language",
+          "maxClassification"
+        ],
+        "additionalProperties": false
+      },
+      "ScheduleWindow": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "mon",
+                "tue",
+                "wed",
+                "thu",
+                "fri",
+                "sat",
+                "sun"
+              ]
+            },
+            "minItems": 1
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          }
+        },
+        "required": [
+          "days",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "description": "A time when the node may work, in the node's local time. An end before the beginning means the next day."
+      },
+      "NodePolicy": {
+        "type": "object",
+        "properties": {
+          "maxCpuPercent": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "maxMemoryMb": {
+            "type": "integer",
+            "minimum": 16
+          },
+          "maxConcurrentTasks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 256
+          },
+          "allowGpu": {
+            "type": "boolean"
+          },
+          "idleOnly": {
+            "type": "boolean"
+          },
+          "allowOnBattery": {
+            "type": "boolean"
+          },
+          "minBatteryPercent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "maxTemperatureC": {
+            "type": "integer",
+            "minimum": 20,
+            "maximum": 120
+          },
+          "maxNetworkMbPerDay": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "allowedCategories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "language",
+                "documents",
+                "embeddings",
+                "combine"
+              ]
+            }
+          },
+          "maxClassification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive."
+          },
+          "schedule": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleWindow"
+            },
+            "maxItems": 20
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "emergencyStop": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The controller's part of a node's limits. The stricter of this and the device owner's own limits is in force; a policy can never loosen a local limit. Without maxClassification the policy allows internal data."
+      },
+      "Model": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "generate",
+                "embed"
+              ]
+            }
+          },
+          "sizeMb": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "capabilities",
+          "sizeMb"
+        ],
+        "additionalProperties": false
+      },
+      "Runtime": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "external": {
+            "type": "boolean"
+          },
+          "healthy": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Model"
+            }
+          },
+          "maxClassification": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "external",
+          "healthy",
+          "version",
+          "models",
+          "maxClassification",
+          "error"
+        ],
+        "additionalProperties": false
+      },
+      "Capabilities": {
+        "type": "object",
+        "properties": {
+          "agentVersion": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "os": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "kernel": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "family",
+              "name",
+              "version",
+              "kernel"
+            ],
+            "additionalProperties": false
+          },
+          "cpu": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "arch": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "logicalCores": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "arch",
+              "model",
+              "logicalCores"
+            ],
+            "additionalProperties": false
+          },
+          "memoryTotalMb": {
+            "type": "integer"
+          },
+          "storageTotalMb": {
+            "type": "integer"
+          },
+          "gpus": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "vendor": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "memoryMb": {
+                  "type": "integer",
+                  "description": "0 when unknown or shared with the system."
+                },
+                "unifiedMemory": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "vendor",
+                "model",
+                "memoryMb",
+                "unifiedMemory"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "gpuDetection": {
+            "type": "string",
+            "description": "available, not_detected or unsupported."
+          },
+          "npus": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "npuDetection": {
+            "type": "string"
+          },
+          "runtimes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Runtime"
+            }
+          },
+          "handlers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "version",
+                "category"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sensors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isolation": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "deviceModel": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the agent has found on its device."
+      },
+      "EffectiveLimits": {
+        "type": "object",
+        "properties": {
+          "maxCpuPercent": {
+            "type": "integer"
+          },
+          "maxMemoryMb": {
+            "type": "integer"
+          },
+          "maxConcurrentTasks": {
+            "type": "integer"
+          },
+          "allowGpu": {
+            "type": "boolean"
+          },
+          "idleOnly": {
+            "type": "boolean"
+          },
+          "allowOnBattery": {
+            "type": "boolean"
+          },
+          "minBatteryPercent": {
+            "type": "integer"
+          },
+          "maxTemperatureC": {
+            "type": "integer"
+          },
+          "maxNetworkMbPerDay": {
+            "type": "integer"
+          },
+          "allowedCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxClassification": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The limits in force on the node, as the node reports them. 0 means no limit for temperature and network."
+      },
+      "NodeStatus": {
+        "type": "object",
+        "properties": {
+          "cpuPercent": {
+            "type": "number"
+          },
+          "memoryAvailableMb": {
+            "type": "integer"
+          },
+          "memoryUsedMb": {
+            "type": "integer"
+          },
+          "storageAvailableMb": {
+            "type": "integer"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "accepting": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Why the node takes no new tasks."
+          },
+          "health": {
+            "type": "string",
+            "description": "healthy, warning or critical."
+          },
+          "healthNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "temperatureC": {
+            "type": "number"
+          },
+          "batteryPercent": {
+            "type": "number"
+          },
+          "onBattery": {
+            "type": "boolean"
+          },
+          "idleSeconds": {
+            "type": "number"
+          },
+          "gpuPercent": {
+            "type": "number"
+          },
+          "gpuMemoryUsedMb": {
+            "type": "integer"
+          },
+          "networkMbToday": {
+            "type": "number"
+          },
+          "taskMemoryMb": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The last report of the node. A value that the device cannot measure is missing."
+      },
+      "Node": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Labels given by an administrator. They win over the node's own."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/NodePolicy"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/EffectiveLimits"
+          },
+          "nodeStatus": {
+            "$ref": "#/components/schemas/NodeStatus"
+          },
+          "consentBy": {
+            "type": "string"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "enrolledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "certificateExpiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "runningTasks": {
+            "type": "integer"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "labels",
+          "policy",
+          "capabilities",
+          "limits",
+          "nodeStatus",
+          "consentBy",
+          "approvedBy",
+          "enrolledAt",
+          "lastSeenAt",
+          "revokedAt",
+          "certificateExpiresAt",
+          "runningTasks",
+          "connected"
+        ],
+        "additionalProperties": false
+      },
+      "NodeChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "policy": {
+            "$ref": "#/components/schemas/NodePolicy"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Missing fields stay as they are. A policy replaces the whole earlier policy."
+      },
+      "Metric": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpuPercent": {
+            "type": "number"
+          },
+          "memoryUsedMb": {
+            "type": "number"
+          },
+          "memoryTotalMb": {
+            "type": "number"
+          },
+          "gpuPercent": {
+            "type": "number"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "temperatureC": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "runningTasks": {
+            "type": "number"
+          },
+          "nodes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "cpuPercent",
+          "memoryUsedMb",
+          "memoryTotalMb",
+          "gpuPercent",
+          "latencyMs",
+          "temperatureC",
+          "runningTasks",
+          "nodes"
+        ],
+        "additionalProperties": false
+      },
+      "Overview": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "online": {
+                "type": "integer"
+              },
+              "accepting": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "online",
+              "accepting"
+            ],
+            "additionalProperties": false
+          },
+          "resources": {
+            "type": "object",
+            "properties": {
+              "cpuCores": {
+                "type": "integer"
+              },
+              "cpuPercent": {
+                "type": "number"
+              },
+              "memoryTotalMb": {
+                "type": "integer"
+              },
+              "memoryAvailableMb": {
+                "type": "integer"
+              },
+              "gpus": {
+                "type": "integer"
+              },
+              "gpuMemoryMb": {
+                "type": "integer"
+              },
+              "slots": {
+                "type": "integer"
+              },
+              "runningTasks": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "cpuCores",
+              "cpuPercent",
+              "memoryTotalMb",
+              "memoryAvailableMb",
+              "gpus",
+              "gpuMemoryMb",
+              "slots",
+              "runningTasks"
+            ],
+            "additionalProperties": false,
+            "description": "Sums over the connected nodes. They tell how much independent work fits, not the size of one machine: a single model still has to fit on one node."
+          },
+          "tasks": {
+            "type": "object",
+            "properties": {
+              "queued": {
+                "type": "integer"
+              },
+              "blocked": {
+                "type": "integer"
+              },
+              "running": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "queued",
+              "blocked",
+              "running"
+            ],
+            "additionalProperties": false
+          },
+          "jobs": {
+            "type": "object",
+            "properties": {
+              "open": {
+                "type": "integer"
+              },
+              "succeeded": {
+                "type": "integer"
+              },
+              "partial": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "open",
+              "succeeded",
+              "partial",
+              "failed"
+            ],
+            "additionalProperties": false,
+            "description": "Open jobs, and jobs that ended in the last 24 hours."
+          },
+          "openNotifications": {
+            "type": "integer"
+          },
+          "pendingEnrollments": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodes",
+          "resources",
+          "tasks",
+          "jobs",
+          "openNotifications",
+          "pendingEnrollments"
+        ],
+        "additionalProperties": false
+      },
+      "ModelInfo": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sizeMb": {
+            "type": "integer"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nodeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "nodeName": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "external": {
+                  "type": "boolean"
+                },
+                "healthy": {
+                  "type": "boolean"
+                },
+                "maxClassification": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "nodeId",
+                "nodeName",
+                "provider",
+                "type",
+                "external",
+                "healthy",
+                "maxClassification"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "capabilities",
+          "sizeMb",
+          "places"
+        ],
+        "additionalProperties": false
+      },
+      "EnrollmentToken": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "usedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "usedAt",
+          "revokedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Enrollment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nodeName": {
+            "type": "string"
+          },
+          "tokenLabel": {
+            "type": "string"
+          },
+          "keyFingerprint": {
+            "type": "string",
+            "description": "SHA-256 of the node's public key. The agent shows the same one."
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "consentBy": {
+            "type": "string"
+          },
+          "remoteAddress": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "nodeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "nodeName",
+          "tokenLabel",
+          "keyFingerprint",
+          "capabilities",
+          "consentBy",
+          "remoteAddress",
+          "status",
+          "nodeId",
+          "decidedBy",
+          "decidedAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "fi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "fi"
+        ],
+        "additionalProperties": false
+      },
+      "Definition": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "handler": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "language",
+              "documents",
+              "embeddings",
+              "combine"
+            ]
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "generate",
+              "embed"
+            ]
+          },
+          "capabilityParam": {
+            "type": "string"
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "JSON Schema of a task's input."
+          },
+          "paramsSchema": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "JSON Schema of the parameters."
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "JSON Schema of the result."
+          },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Parameters that a job does not give."
+          },
+          "locked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memoryMb": {
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          },
+          "example": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Input"
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "Parameters"
+              }
+            },
+            "required": [
+              "input"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "title",
+          "description",
+          "handler",
+          "category",
+          "inputSchema",
+          "paramsSchema",
+          "outputSchema",
+          "memoryMb",
+          "timeoutSeconds",
+          "maxAttempts"
+        ],
+        "additionalProperties": false,
+        "description": "One version of a workload. It is data only and names a handler that is compiled into the agents."
+      },
+      "Workload": {
+        "type": "object",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "disabled"
+            ]
+          },
+          "builtin": {
+            "type": "boolean"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": "string"
+          },
+          "approvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "definition",
+          "status",
+          "builtin",
+          "createdBy",
+          "createdAt",
+          "approvedBy",
+          "approvedAt"
+        ],
+        "additionalProperties": false
+      },
+      "NewWorkload": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "handler": {
+            "type": "string",
+            "description": "An existing handler, for example text.summarize@1."
+          },
+          "defaults": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Parameters"
+          },
+          "locked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Parameters that jobs cannot change."
+          },
+          "memoryMb": {
+            "type": "integer"
+          },
+          "timeoutSeconds": {
+            "type": "integer"
+          },
+          "maxAttempts": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "title",
+          "handler"
+        ],
+        "additionalProperties": false
+      },
+      "Requirements": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "A model by its exact name. Without it any suitable model is used."
+          },
+          "needsGpu": {
+            "type": "boolean"
+          },
+          "memoryMb": {
+            "type": "integer",
+            "description": "Memory for the task process; the model itself runs in its runtime."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "nodeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Your own id; the item's number when missing."
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The input, as the workload's inputSchema says."
+          }
+        },
+        "required": [
+          "input"
+        ],
+        "additionalProperties": false
+      },
+      "NewStage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "workload": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The newest approved version when missing."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Parameters"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/Requirements"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Earlier stages whose results this one uses."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "item",
+              "job"
+            ],
+            "description": "item: one task for each item. job: one task that sees all items."
+          },
+          "input": {
+            "description": "A template. Whole strings can be references: $item, $item.field, $itemId, $stages.name.field. In a stage with scope job, {\"$each\": template} makes a list with one entry for each item. $$ starts a text that begins with a dollar sign. See docs/jobs.md."
+          },
+          "allowFailedDependencies": {
+            "type": "boolean",
+            "description": "Run also when a dependency failed; its result is then null."
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "name",
+          "workload"
+        ],
+        "additionalProperties": false
+      },
+      "Stage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$"
+          },
+          "workload": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "The newest approved version when missing."
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Parameters"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/Requirements"
+          },
+          "dependsOn": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Earlier stages whose results this one uses."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "item",
+              "job"
+            ],
+            "description": "item: one task for each item. job: one task that sees all items."
+          },
+          "input": {
+            "description": "A template. Whole strings can be references: $item, $item.field, $itemId, $stages.name.field. In a stage with scope job, {\"$each\": template} makes a list with one entry for each item. $$ starts a text that begins with a dollar sign. See docs/jobs.md."
+          },
+          "allowFailedDependencies": {
+            "type": "boolean",
+            "description": "Run also when a dependency failed; its result is then null."
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "handler": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "workload",
+          "version",
+          "requirements",
+          "scope",
+          "handler",
+          "category",
+          "capability"
+        ],
+        "additionalProperties": false
+      },
+      "NewJob": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "batch",
+              "pipeline"
+            ],
+            "default": "batch"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9,
+            "default": 5
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive.",
+            "default": "internal"
+          },
+          "allowExternalProviders": {
+            "type": "boolean",
+            "default": false,
+            "description": "Lets providers outside the local network see the data, when their own classification allows it."
+          },
+          "discardInputs": {
+            "type": "boolean",
+            "default": false,
+            "description": "Removes the inputs when the job ends."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "minItems": 1,
+            "maxItems": 10000
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewStage"
+            },
+            "maxItems": 20,
+            "description": "For mode pipeline."
+          },
+          "workload": {
+            "type": "string",
+            "description": "For mode batch."
+          },
+          "version": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Parameters"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/Requirements"
+          },
+          "timeoutSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "lost": {
+            "type": "integer"
+          },
+          "byNode": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "inputTokens": {
+            "type": "integer"
+          },
+          "outputTokens": {
+            "type": "integer"
+          },
+          "workMs": {
+            "type": "number",
+            "description": "The time that the nodes used together."
+          },
+          "mock": {
+            "type": "boolean",
+            "description": "true when a mock provider made any of the results."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "tasks",
+          "attempts",
+          "lost",
+          "byNode",
+          "inputTokens",
+          "outputTokens",
+          "workMs",
+          "mock"
+        ],
+        "additionalProperties": false
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "batch",
+              "pipeline"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive."
+          },
+          "allowExternalProviders": {
+            "type": "boolean"
+          },
+          "discardInputs": {
+            "type": "boolean"
+          },
+          "submittedBy": {
+            "type": "string"
+          },
+          "itemCount": {
+            "type": "integer"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            }
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              }
+            },
+            "description": "Number of tasks by stage and status."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "status",
+          "priority",
+          "classification",
+          "allowExternalProviders",
+          "discardInputs",
+          "submittedBy",
+          "itemCount",
+          "stages",
+          "summary",
+          "createdAt",
+          "startedAt",
+          "finishedAt",
+          "counts"
+        ],
+        "additionalProperties": false
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "itemIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "blocked",
+              "queued",
+              "leased",
+              "running",
+              "succeeded",
+              "failed",
+              "skipped",
+              "cancelled"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "nodeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "nodeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "itemIndex",
+          "itemId",
+          "status",
+          "attempts",
+          "nodeId",
+          "nodeName",
+          "errorCode",
+          "errorMessage",
+          "queuedAt",
+          "finishedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AttemptMetrics": {
+        "type": "object",
+        "properties": {
+          "durationMs": {
+            "type": "number"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "inputTokens": {
+            "type": "integer"
+          },
+          "outputTokens": {
+            "type": "integer"
+          },
+          "mock": {
+            "type": "boolean"
+          },
+          "peakMemoryMb": {
+            "type": "integer"
+          },
+          "modelCalls": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "durationMs",
+          "provider",
+          "model",
+          "inputTokens",
+          "outputTokens",
+          "mock",
+          "peakMemoryMb",
+          "modelCalls"
+        ],
+        "additionalProperties": false
+      },
+      "Attempt": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nodeName": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "workload": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "leased",
+              "running",
+              "succeeded",
+              "failed",
+              "lost",
+              "timed_out",
+              "rejected",
+              "released",
+              "cancelled"
+            ]
+          },
+          "leasedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "metrics": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AttemptMetrics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "taskId",
+          "jobId",
+          "jobName",
+          "nodeId",
+          "nodeName",
+          "number",
+          "workload",
+          "status",
+          "leasedAt",
+          "startedAt",
+          "finishedAt",
+          "errorCode",
+          "errorMessage",
+          "metrics"
+        ],
+        "additionalProperties": false
+      },
+      "TaskDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "itemIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "blocked",
+              "queued",
+              "leased",
+              "running",
+              "succeeded",
+              "failed",
+              "skipped",
+              "cancelled"
+            ]
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "nodeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "nodeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "input": {
+            "type": [
+              "object",
+              "array",
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ],
+            "description": "Any JSON value; null when there is none."
+          },
+          "result": {
+            "type": [
+              "object",
+              "array",
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ],
+            "description": "Any JSON value; null when there is none."
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            }
+          },
+          "waiting": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "node_offline",
+                "node_not_accepting",
+                "node_full",
+                "node_unhealthy",
+                "no_handler",
+                "category_not_allowed",
+                "classification_too_high",
+                "not_enough_memory",
+                "no_gpu",
+                "label_mismatch",
+                "not_selected_node",
+                "no_provider",
+                "model_not_available",
+                "recently_refused"
+              ]
+            },
+            "description": "For a task in the queue: why each connected node does not take it now."
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "itemIndex",
+          "itemId",
+          "status",
+          "attempts",
+          "nodeId",
+          "nodeName",
+          "errorCode",
+          "errorMessage",
+          "queuedAt",
+          "finishedAt",
+          "jobId",
+          "input",
+          "result",
+          "history",
+          "waiting"
+        ],
+        "additionalProperties": false
+      },
+      "QueueEntry": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobName": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "workload": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "oldest": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reasons": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "node_offline",
+                "node_not_accepting",
+                "node_full",
+                "node_unhealthy",
+                "no_handler",
+                "category_not_allowed",
+                "classification_too_high",
+                "not_enough_memory",
+                "no_gpu",
+                "label_mismatch",
+                "not_selected_node",
+                "no_provider",
+                "model_not_available",
+                "recently_refused"
+              ]
+            },
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "How many connected nodes have each reason."
+          },
+          "nodes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobId",
+          "jobName",
+          "stage",
+          "workload",
+          "priority",
+          "waiting",
+          "oldest",
+          "reasons",
+          "nodes"
+        ],
+        "additionalProperties": false
+      },
+      "Result": {
+        "type": "object",
+        "properties": {
+          "itemIndex": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "blocked",
+              "queued",
+              "leased",
+              "running",
+              "succeeded",
+              "failed",
+              "skipped",
+              "cancelled"
+            ]
+          },
+          "result": {
+            "type": [
+              "object",
+              "array",
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ],
+            "description": "Any JSON value; null when there is none."
+          },
+          "errorCode": {
+            "type": "string"
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "nodeName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mock": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "itemIndex",
+          "itemId",
+          "stage",
+          "status",
+          "result",
+          "errorCode",
+          "errorMessage",
+          "nodeName",
+          "provider",
+          "model",
+          "mock"
+        ],
+        "additionalProperties": false
+      },
+      "Results": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "partial",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "false while more results are coming."
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Summary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            }
+          },
+          "nextOffset": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "jobId",
+          "status",
+          "complete",
+          "stages",
+          "summary",
+          "items",
+          "nextOffset"
+        ],
+        "additionalProperties": false
+      },
+      "Stats": {
+        "type": "object",
+        "properties": {
+          "throughput": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "succeeded": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                },
+                "lost": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "at",
+                "succeeded",
+                "failed",
+                "lost"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "workloads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "workload": {
+                  "type": "string"
+                },
+                "succeeded": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                },
+                "averageMs": {
+                  "type": "number"
+                },
+                "p95Ms": {
+                  "type": "number"
+                },
+                "waitMs": {
+                  "type": "number"
+                },
+                "inputTokens": {
+                  "type": "integer"
+                },
+                "outputTokens": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "workload",
+                "succeeded",
+                "failed",
+                "averageMs",
+                "p95Ms",
+                "waitMs",
+                "inputTokens",
+                "outputTokens"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "nodeId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "nodeName": {
+                  "type": "string"
+                },
+                "succeeded": {
+                  "type": "integer"
+                },
+                "failed": {
+                  "type": "integer"
+                },
+                "lost": {
+                  "type": "integer"
+                },
+                "averageMs": {
+                  "type": "number"
+                },
+                "busyMs": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "nodeId",
+                "nodeName",
+                "succeeded",
+                "failed",
+                "lost",
+                "averageMs",
+                "busyMs"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "throughput",
+          "workloads",
+          "nodes"
+        ],
+        "additionalProperties": false
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "enrollment_waiting",
+              "node_offline",
+              "tasks_recovered",
+              "local_stop",
+              "job_failed",
+              "job_partial"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Values for the text."
+          },
+          "nodeId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acknowledgedBy": {
+            "type": "string"
+          },
+          "acknowledgedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "severity",
+          "params",
+          "nodeId",
+          "jobId",
+          "createdAt",
+          "acknowledgedBy",
+          "acknowledgedAt"
+        ],
+        "additionalProperties": false
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Details"
+          },
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "target",
+          "detail",
+          "address"
+        ],
+        "additionalProperties": false
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fi"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastLoginAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "role",
+          "language",
+          "disabled",
+          "createdAt",
+          "lastLoginAt"
+        ],
+        "additionalProperties": false
+      },
+      "NewUser": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fi"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12
+          }
+        },
+        "required": [
+          "email",
+          "displayName",
+          "role",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "UserChange": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "fi"
+            ]
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApiToken": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "maxClassification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive."
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "maxClassification",
+          "createdBy",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "revokedAt"
+        ],
+        "additionalProperties": false
+      },
+      "NewApiToken": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "viewer",
+              "operator",
+              "admin"
+            ]
+          },
+          "maxClassification": {
+            "type": "string",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted"
+            ],
+            "description": "Data classification, from the least to the most sensitive."
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650
+          }
+        },
+        "required": [
+          "name",
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,332 @@
+syntax = "proto3";
+
+// The contract between the controller and the node agents. The agent always opens the connection; the controller never
+// connects to a node. Sizes are in megabytes and percentages are 0-100, so that every number fits in JSON as a number.
+package daf.node.v1;
+
+option go_package = "github.com/JSP-IT/distributed-ai-framework/api/gen/daf/node/v1;nodev1";
+
+// Enrollment is the only service that works without a client certificate. It needs a one-time token that an
+// administrator has created, and no certificate exists before an administrator has approved the request.
+service EnrollmentService {
+  rpc Enroll(EnrollRequest) returns (EnrollResponse);
+  rpc GetEnrollment(GetEnrollmentRequest) returns (GetEnrollmentResponse);
+}
+
+// NodeService requires a valid client certificate that has not been revoked (mutual TLS).
+service NodeService {
+  // One long-lived stream per node: heartbeats and task events up; assignments, cancellations and policy down.
+  rpc Session(stream NodeMessage) returns (stream ControllerMessage);
+  // Idempotent: sending the same result again gives RESULT_OUTCOME_DUPLICATE and changes nothing.
+  rpc SubmitResult(SubmitResultRequest) returns (SubmitResultResponse);
+  // Gives a new certificate for a new key. The old certificate stops working when the new one is first used.
+  rpc RenewCertificate(RenewCertificateRequest) returns (RenewCertificateResponse);
+}
+
+message EnrollRequest {
+  string token = 1;
+  string node_name = 2;
+  // PEM. The private key never leaves the node.
+  string csr_pem = 3;
+  Capabilities capabilities = 4;
+  // The person or role that accepted on the device that it takes part.
+  string consent_by = 5;
+}
+
+message EnrollResponse {
+  string enrollment_id = 1;
+  // Needed to read the decision; shown to nobody else.
+  string poll_secret = 2;
+}
+
+message GetEnrollmentRequest {
+  string enrollment_id = 1;
+  string poll_secret = 2;
+}
+
+enum EnrollmentStatus {
+  ENROLLMENT_STATUS_UNSPECIFIED = 0;
+  ENROLLMENT_STATUS_PENDING = 1;
+  ENROLLMENT_STATUS_APPROVED = 2;
+  ENROLLMENT_STATUS_REJECTED = 3;
+}
+
+message GetEnrollmentResponse {
+  EnrollmentStatus status = 1;
+  string node_id = 2;
+  string certificate_pem = 3;
+  string ca_pem = 4;
+  // Ed25519 public key that signs the workload definitions. The agent pins it.
+  bytes workload_public_key = 5;
+}
+
+// --- What a node can do -------------------------------------------------------------------------------------------
+
+message Capabilities {
+  string agent_version = 1;
+  // standard, lightweight or monitor.
+  string mode = 2;
+  OperatingSystem os = 3;
+  Cpu cpu = 4;
+  uint32 memory_total_mb = 5;
+  uint32 storage_total_mb = 6;
+  repeated Gpu gpus = 7;
+  // available, not_detected or unsupported (this platform has no way to tell).
+  string gpu_detection = 8;
+  repeated string npus = 9;
+  string npu_detection = 10;
+  repeated Runtime runtimes = 11;
+  repeated Handler handlers = 12;
+  // What the platform can measure: battery, thermal, idle.
+  repeated string sensors = 13;
+  // process, or process+network-namespace when the operating system allows it.
+  string isolation = 14;
+  map<string, string> labels = 15;
+  // Raspberry Pi model or other device model when the system tells it.
+  string device_model = 16;
+}
+
+message OperatingSystem {
+  string family = 1; // linux, windows, darwin
+  string name = 2;
+  string version = 3;
+  string kernel = 4;
+}
+
+message Cpu {
+  string arch = 1; // amd64, arm64
+  string model = 2;
+  uint32 logical_cores = 3;
+}
+
+message Gpu {
+  string vendor = 1;
+  string model = 2;
+  // 0 when the memory is unknown or shared with the system.
+  uint32 memory_mb = 3;
+  bool unified_memory = 4;
+}
+
+message Runtime {
+  string id = 1;
+  string type = 2; // ollama, llamacpp, openai, mock
+  bool external = 3;
+  bool healthy = 4;
+  string version = 5;
+  repeated Model models = 6;
+  // The highest data classification that this provider may see.
+  string max_classification = 7;
+  string error = 8;
+}
+
+message Model {
+  string name = 1;
+  repeated string capabilities = 2; // generate, embed
+  uint32 size_mb = 3;
+}
+
+message Handler {
+  string name = 1;
+  string version = 2;
+  string category = 3;
+}
+
+// The limits in force on the node: the stricter of the device owner's limits and the controller's policy.
+message EffectiveLimits {
+  uint32 max_cpu_percent = 1;
+  uint32 max_memory_mb = 2;
+  uint32 max_concurrent_tasks = 3;
+  bool allow_gpu = 4;
+  bool idle_only = 5;
+  bool allow_on_battery = 6;
+  uint32 min_battery_percent = 7;
+  uint32 max_temperature_c = 8; // 0: no limit
+  uint32 max_network_mb_per_day = 9; // 0: no limit
+  repeated string allowed_categories = 10;
+  string max_classification = 11;
+  string schedule = 12; // for people, for example "mon-fri 18:00-07:00"
+}
+
+message NodeStatus {
+  double cpu_percent = 1;
+  uint32 memory_available_mb = 2;
+  uint32 memory_used_mb = 3;
+  uint32 storage_available_mb = 4;
+  double latency_ms = 5;
+  // False when a local limit, a schedule or the owner has paused new tasks; reasons has the codes.
+  bool accepting = 6;
+  repeated string reasons = 7;
+  // healthy, warning or critical.
+  string health = 8;
+  repeated string health_notes = 9;
+  optional double temperature_c = 10;
+  optional double battery_percent = 11;
+  optional bool on_battery = 12;
+  optional double idle_seconds = 13;
+  double gpu_percent = 14;
+  uint32 gpu_memory_used_mb = 15;
+  double network_mb_today = 16;
+  uint32 task_memory_mb = 17;
+}
+
+// --- Session ------------------------------------------------------------------------------------------------------
+
+message NodeMessage {
+  oneof message {
+    Hello hello = 1;
+    Heartbeat heartbeat = 2;
+    TaskStarted task_started = 3;
+    TaskRejected task_rejected = 4;
+    TaskReleased task_released = 5;
+  }
+}
+
+message Hello {
+  Capabilities capabilities = 1;
+  EffectiveLimits limits = 2;
+  NodeStatus status = 3;
+  // Leases that this agent still works on or has a result for. The controller frees every other lease of the node.
+  repeated string active_lease_ids = 4;
+}
+
+message Heartbeat {
+  NodeStatus status = 1;
+  EffectiveLimits limits = 2;
+  repeated string active_lease_ids = 3;
+  // Set when something has changed, for example a new model.
+  Capabilities capabilities = 4;
+  int64 sent_unix_ms = 5;
+}
+
+message TaskStarted {
+  string lease_id = 1;
+}
+
+// The node refuses the task before starting it, because of a local limit. Does not count as a failed attempt.
+message TaskRejected {
+  string lease_id = 1;
+  string reason = 2;
+  string detail = 3;
+}
+
+// The owner stopped a running task (emergency stop) or the agent is shutting down. Another node can take it at once.
+message TaskReleased {
+  string lease_id = 1;
+  string reason = 2;
+}
+
+message ControllerMessage {
+  oneof message {
+    Welcome welcome = 1;
+    HeartbeatAck heartbeat_ack = 2;
+    Assignment assignment = 3;
+    CancelTask cancel_task = 4;
+    NodePolicy policy = 5;
+  }
+}
+
+message Welcome {
+  string node_id = 1;
+  uint32 heartbeat_seconds = 2;
+  uint32 lease_seconds = 3;
+  NodePolicy policy = 4;
+  bytes workload_public_key = 5;
+}
+
+message HeartbeatAck {
+  int64 sent_unix_ms = 1;
+}
+
+// The controller's wishes. A node takes the stricter value of each field; the policy can never loosen a local limit.
+message NodePolicy {
+  optional uint32 max_cpu_percent = 1;
+  optional uint32 max_memory_mb = 2;
+  optional uint32 max_concurrent_tasks = 3;
+  optional bool allow_gpu = 4;
+  optional bool idle_only = 5;
+  optional bool allow_on_battery = 6;
+  optional uint32 min_battery_percent = 7;
+  optional uint32 max_temperature_c = 8;
+  optional uint32 max_network_mb_per_day = 9;
+  repeated string allowed_categories = 10;
+  string max_classification = 11;
+  repeated ScheduleWindow schedule = 12;
+  bool paused = 13;
+  // Stops running tasks too. The local owner has the same switch.
+  bool emergency_stop = 14;
+}
+
+message ScheduleWindow {
+  repeated string days = 1; // mon, tue, ...
+  string from = 2; // 18:00, the node's local time
+  string to = 3; // 07:00; earlier than from means the next day
+}
+
+message Assignment {
+  string lease_id = 1;
+  string task_id = 2;
+  string job_id = 3;
+  SignedDefinition definition = 4;
+  bytes input_json = 5;
+  bytes params_json = 6;
+  string model = 7;
+  string classification = 8;
+  bool allow_external_providers = 9;
+  uint32 timeout_seconds = 10;
+  uint32 memory_mb = 11;
+  bool needs_gpu = 12;
+  uint32 attempt = 13;
+}
+
+message SignedDefinition {
+  // The exact bytes that were signed.
+  bytes definition_json = 1;
+  bytes signature = 2;
+}
+
+message CancelTask {
+  string lease_id = 1;
+  string reason = 2;
+}
+
+message SubmitResultRequest {
+  string lease_id = 1;
+  bool success = 2;
+  bytes result_json = 3;
+  string error_code = 4;
+  string error_message = 5;
+  bool retryable = 6;
+  TaskMetrics metrics = 7;
+}
+
+message TaskMetrics {
+  double duration_ms = 1;
+  string provider = 2;
+  string model = 3;
+  uint32 input_tokens = 4;
+  uint32 output_tokens = 5;
+  bool mock = 6;
+  uint32 peak_memory_mb = 7;
+  uint32 model_calls = 8;
+}
+
+enum ResultOutcome {
+  RESULT_OUTCOME_UNSPECIFIED = 0;
+  RESULT_OUTCOME_ACCEPTED = 1;
+  RESULT_OUTCOME_DUPLICATE = 2;
+  // The task has moved on: another node has it, or it was cancelled. The result is not used.
+  RESULT_OUTCOME_STALE = 3;
+}
+
+message SubmitResultResponse {
+  ResultOutcome outcome = 1;
+}
+
+message RenewCertificateRequest {
+  string csr_pem = 1;
+}
+
+message RenewCertificateResponse {
+  string certificate_pem = 1;
+  string ca_pem = 2;
+}
