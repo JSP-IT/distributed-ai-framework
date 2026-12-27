@@ -582,7 +582,8 @@ func modified(path string) (time.Time, bool) {
 func (a *Agent) reload() {
 	c, err := config.Load(a.path, os.Getenv)
 	if err != nil {
-		a.log.Error("the changed configuration has a mistake; the old limits stay", "error", err)
+		// The log may go to other computers, so the error stays out of it: it tells about a file that can have secrets.
+		a.log.Error("the changed configuration has a mistake; the old limits stay. See it with: daf-agent check")
 		return
 	}
 	if err := c.CheckConsent(); err != nil {

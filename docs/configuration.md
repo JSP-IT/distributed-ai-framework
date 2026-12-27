@@ -39,7 +39,7 @@ values of the file, for containers. A misspelled setting is an error, never igno
 |---|---|---|
 | `controller` | | *Required.* `host:8521` |
 | `serverName` | | The name in the controller's certificate, when the address is another |
-| `name` | the computer's name | The name in the console |
+| `name` | the computer's name | The name in the console: letters, numbers, spaces, dots and lines, at most 63. Other characters of the computer's own name become lines |
 | `mode` | `standard` | `lightweight`: one task at a time. `monitor`: reports only, takes no tasks |
 | `consent.accepted`, `consent.by` | `false` | Without the owner's consent and name the agent does nothing |
 | `labels` | | Jobs can ask for them, for example `site: office` |
