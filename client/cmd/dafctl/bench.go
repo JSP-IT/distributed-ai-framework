@@ -26,8 +26,8 @@ func (b *bench) job(round int, nodes []string) map[string]any {
 	items := make([]map[string]any, b.items)
 	switch b.kind {
 	case "cpu":
-		// Parsing a document of 1.5 MB: work for the processor, without a model.
-		text := "<h1>Report</h1>" + strings.Repeat("<h2>Part</h2><p>The <b>meeting</b> decided to renew the agreement &amp; the budget of 2027.</p><ul><li>One</li><li>Two</li></ul>\n", 12000)
+		// Parsing a document of 1 MB: work for the processor, without a model.
+		text := "<h1>Report</h1>" + strings.Repeat("<h2>Part</h2><p>The <b>meeting</b> decided to renew the agreement &amp; the budget of 2027.</p><ul><li>One</li><li>Two</li></ul>\n", 8000)
 		for i := range items {
 			items[i] = map[string]any{"input": map[string]any{"content": text, "contentType": "text/html"}}
 		}

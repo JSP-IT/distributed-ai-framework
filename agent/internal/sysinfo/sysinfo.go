@@ -106,9 +106,11 @@ type Sample struct {
 	TemperatureC                  *float64
 	BatteryPercent                *float64
 	OnBattery                     *bool
-	Idle                          *time.Duration
-	GPUPercent                    float64
-	GPUMemoryUsedMB               int
+	// BatteryUnknown: the owner named a battery file, but it has no fresh reading.
+	BatteryUnknown  bool
+	Idle            *time.Duration
+	GPUPercent      float64
+	GPUMemoryUsedMB int
 }
 
 // Sampler measures again and again.
@@ -138,7 +140,8 @@ func (s *Sampler) Take() Sample {
 	r.TemperatureC = temperature()
 	r.BatteryPercent, r.OnBattery = battery()
 	if s.BatteryFile != "" {
-		if p, on := batteryFromFile(s.BatteryFile, time.Now()); p != nil || on != nil {
+		p, on := batteryFromFile(s.BatteryFile, time.Now())
+		if r.BatteryUnknown = p == nil; !r.BatteryUnknown {
 			r.BatteryPercent, r.OnBattery = p, on
 		}
 	}
@@ -168,7 +171,8 @@ func batteryFromFile(path string, now time.Time) (*float64, *bool) {
 		return nil, nil
 	}
 	if b.Status == nil {
-		return b.Percent, nil
+		// Some fuel gauges do not tell whether the battery charges. What is not known to charge is on battery.
+		return b.Percent, ptr(true)
 	}
 	return b.Percent, ptr(strings.EqualFold(*b.Status, "discharging"))
 }

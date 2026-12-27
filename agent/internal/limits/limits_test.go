@@ -77,6 +77,7 @@ func TestRefusals(t *testing.T) {
 		{"battery", Limits{}, nodev1.NodePolicy{}, func(s *State) { s.OnBattery = ptr(true) }, []string{OnBattery}},
 		{"battery allowed", Limits{AllowOnBattery: true}, nodev1.NodePolicy{}, func(s *State) { s.OnBattery = ptr(true); s.BatteryPercent = ptr(90.0) }, []string{}},
 		{"battery allowed but low", Limits{AllowOnBattery: true}, nodev1.NodePolicy{}, func(s *State) { s.OnBattery = ptr(true); s.BatteryPercent = ptr(20.0) }, []string{BatteryLow}},
+		{"battery without a measurement", Limits{AllowOnBattery: true}, nodev1.NodePolicy{}, func(s *State) { s.BatteryUnknown = true }, []string{NoBatteryData}},
 		{"charging and low", Limits{}, nodev1.NodePolicy{}, func(s *State) { s.OnBattery = ptr(false); s.BatteryPercent = ptr(5.0) }, []string{}},
 		{"hot", Limits{MaxTemperatureC: ptr(70)}, nodev1.NodePolicy{}, func(s *State) { s.TemperatureC = ptr(70.0) }, []string{TooHot}},
 		{"no thermometer", Limits{MaxTemperatureC: ptr(70)}, nodev1.NodePolicy{}, func(*State) {}, []string{}},

@@ -134,3 +134,10 @@ func TestUnknownHandlersDoNotRun(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestAnUnusableTemporaryFolderIsNoticedAtTheStart(t *testing.T) {
+	t.Setenv("TMPDIR", "/does/not/exist")
+	if _, err := New(); err == nil || !strings.Contains(err.Error(), "temporary") {
+		t.Fatal(err)
+	}
+}

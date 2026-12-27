@@ -157,6 +157,12 @@ type Runner struct {
 
 // New finds out how well tasks can be isolated here.
 func New() (*Runner, error) {
+	// Better now than in every task.
+	dir, err := os.MkdirTemp("", "daf-task-")
+	if err != nil {
+		return nil, fmt.Errorf("the folder for temporary files does not work: %w", err)
+	}
+	_ = os.Remove(dir)
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err

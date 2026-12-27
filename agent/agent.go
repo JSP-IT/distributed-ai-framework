@@ -397,7 +397,8 @@ func (a *Agent) networkMB() float64 { return float64(a.sent.Load()) / (1 << 20) 
 
 func (a *Agent) stateLocked() limits.State {
 	return limits.State{Now: time.Now(), CPUPercent: a.sample.CPUPercent, MemoryAvailableMB: a.sample.MemoryAvailableMB, StorageMB: a.sample.StorageMB, Idle: a.sample.Idle,
-		OnBattery: a.sample.OnBattery, BatteryPercent: a.sample.BatteryPercent, TemperatureC: a.sample.TemperatureC, NetworkMBToday: a.networkMB(),
+		OnBattery: a.sample.OnBattery, BatteryPercent: a.sample.BatteryPercent, BatteryUnknown: a.sample.BatteryUnknown,
+		TemperatureC: a.sample.TemperatureC, NetworkMBToday: a.networkMB(),
 		Paused: a.control.Paused, Stopped: a.control.Stopped}
 }
 

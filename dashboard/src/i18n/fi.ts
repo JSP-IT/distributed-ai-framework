@@ -440,6 +440,7 @@ export const fi: Record<Key, string> = {
   'reason.idle_unknown': 'Ei tiedetä, käyttääkö joku sitä',
   'reason.on_battery': 'Akkukäytössä',
   'reason.battery_low': 'Akku vähissä',
+  'reason.battery_unknown': 'Akun tilaa ei saada mitattua',
   'reason.too_hot': 'Liian kuuma',
   'reason.cpu_busy': 'Suoritin kuormittunut',
   'reason.memory_low': 'Vapaata muistia liian vähän',

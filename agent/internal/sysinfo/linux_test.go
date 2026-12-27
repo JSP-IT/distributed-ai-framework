@@ -113,6 +113,18 @@ func TestBatteryFile(t *testing.T) {
 	if p, on := batteryFromFile(f, time.Now().Add(time.Hour)); p != nil || on != nil {
 		t.Fatal("an old measurement tells nothing")
 	}
+	if err := os.WriteFile(f, []byte(`{"percent": 35, "voltage": 3.68, "current_ma": null, "status": null}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if p, on := batteryFromFile(f, time.Now()); p == nil || *p != 35 || on == nil || !*on {
+		t.Fatal("what is not known to charge must count as on battery", p, on)
+	}
+	if r := (&Sampler{DataDir: t.TempDir(), BatteryFile: f}).Take(); r.BatteryUnknown || r.BatteryPercent == nil {
+		t.Fatalf("%+v", r)
+	}
+	if r := (&Sampler{DataDir: t.TempDir(), BatteryFile: f + ".missing"}).Take(); !r.BatteryUnknown {
+		t.Fatal("a missing file went unnoticed")
+	}
 }
 
 func TestThisMachine(t *testing.T) {

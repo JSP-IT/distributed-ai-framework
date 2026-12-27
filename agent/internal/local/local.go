@@ -37,7 +37,7 @@ func (d Dir) write(name string, data []byte, mode os.FileMode) error {
 	}
 	defer func() { _ = os.Remove(f.Name()) }()
 	_, err = f.Write(data)
-	err = errors.Join(err, f.Chmod(mode), f.Sync(), f.Close())
+	err = errors.Join(err, f.Chmod(mode), keepOwner(string(d), f), f.Sync(), f.Close())
 	if err != nil {
 		return err
 	}

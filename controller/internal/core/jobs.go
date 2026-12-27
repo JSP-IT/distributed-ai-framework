@@ -480,7 +480,7 @@ func (e *Engine) finish(ctx context.Context, nodeID, leaseID string, o outcome) 
 			}
 		}
 		o.message = clip(o.message, 1000)
-		if _, err := tx.Exec(ctx, `update attempts set status = $2, finished_at = now(), error_code = $3, error_message = $4, metrics = $5 where id = $1`,
+		if _, err := tx.Exec(ctx, `update attempts set status = $2, finished_at = greatest(started_at, clock_timestamp()), error_code = $3, error_message = $4, metrics = $5 where id = $1`,
 			leaseID, o.status, o.code, o.message, o.metrics); err != nil {
 			return err
 		}

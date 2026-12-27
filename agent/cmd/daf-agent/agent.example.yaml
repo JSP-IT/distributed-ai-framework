@@ -44,7 +44,8 @@ limits:
 requireNetworkIsolation: false
 
 # A JSON file of another program that measures the battery, for devices whose battery the system does not see.
-# batteryFile: /run/daf-agent/battery.json
+# With no fresh reading in it for five minutes the agent takes no tasks.
+# batteryFile: /run/daf-handlet/battery.json
 
 # AI runtimes that this computer may use. The agent looks for no others.
 providers: []

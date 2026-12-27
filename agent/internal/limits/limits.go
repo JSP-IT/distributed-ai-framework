@@ -210,6 +210,7 @@ type State struct {
 	Idle              *time.Duration
 	OnBattery         *bool
 	BatteryPercent    *float64
+	BatteryUnknown    bool // there is a battery, but its measurement does not work
 	TemperatureC      *float64
 	NetworkMBToday    float64
 	Paused            bool // by the owner
@@ -228,6 +229,7 @@ const (
 	IdleUnknown   = "idle_unknown"
 	OnBattery     = "on_battery"
 	BatteryLow    = "battery_low"
+	NoBatteryData = "battery_unknown"
 	TooHot        = "too_hot"
 	CPUBusy       = "cpu_busy"
 	MemoryLow     = "memory_low"
@@ -264,6 +266,7 @@ func (e *Effective) Refusals(s State) []string {
 		add(s.Idle == nil, IdleUnknown)
 		add(s.Idle != nil && *s.Idle < e.IdleFor, NotIdle)
 	}
+	add(s.BatteryUnknown, NoBatteryData)
 	if s.OnBattery != nil && *s.OnBattery {
 		add(!e.AllowOnBattery, OnBattery)
 		add(e.AllowOnBattery && s.BatteryPercent != nil && *s.BatteryPercent < float64(e.MinBatteryPercent), BatteryLow)

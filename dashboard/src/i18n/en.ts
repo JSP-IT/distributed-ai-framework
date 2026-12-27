@@ -439,6 +439,7 @@ export const en = {
   'reason.idle_unknown': 'Cannot tell whether someone is using it',
   'reason.on_battery': 'On battery',
   'reason.battery_low': 'Battery low',
+  'reason.battery_unknown': 'Battery cannot be measured',
   'reason.too_hot': 'Too hot',
   'reason.cpu_busy': 'Processor busy',
   'reason.memory_low': 'Too little free memory',

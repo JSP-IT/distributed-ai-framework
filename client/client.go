@@ -60,11 +60,14 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any, heade
 func (c *Client) send(ctx context.Context, method, path string, in any, header map[string]string) (*http.Response, error) {
 	var body io.Reader
 	if in != nil {
-		raw, err := json.Marshal(in)
-		if err != nil {
+		// Marshal would write every < and & of a document as six characters.
+		var b bytes.Buffer
+		e := json.NewEncoder(&b)
+		e.SetEscapeHTML(false)
+		if err := e.Encode(in); err != nil {
 			return nil, err
 		}
-		body = bytes.NewReader(raw)
+		body = &b
 	}
 	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.URL, "/")+path, body)
 	if err != nil {
