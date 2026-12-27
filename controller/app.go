@@ -56,7 +56,7 @@ func New(ctx context.Context, get func(string) string, log *slog.Logger) (*App, 
 		return fail(err)
 	}
 	var handler http.Handler
-	a.rest, handler = rest.New(a.engine, dashboard.Files(), cfg.PublicURL, log)
+	a.rest, handler = rest.New(a.engine, dashboard.Files(), cfg, log)
 	a.http = &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 5 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10,
 		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelDebug)}
 	if a.httpLis, err = net.Listen("tcp", cfg.HTTPAddr); err != nil {

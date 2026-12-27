@@ -12,13 +12,23 @@ An administrator makes a token under **Users and tokens**, with a role, a highes
 curl -H "Authorization: Bearer $DAF_TOKEN" https://ai.example.com/api/v1/overview
 ```
 
-| Role | May |
-|---|---|
-| `viewer` | Read the state, jobs and results up to its classification |
-| `operator` | Also submit, cancel, retry and delete jobs, and pause or stop nodes |
-| `admin` | Also enroll, change and revoke nodes, approve workloads, manage users and tokens, read the audit log |
+People and tokens have the same roles:
 
-`x-role` in the contract tells the role of every operation. Give a program an `operator` token with the lowest
+| | `viewer` | `auditor` | `operator` | `admin` |
+|---|---|---|---|---|
+| Name in Finnish | Lukija | Auditoija | Käyttäjä | Ylläpitäjä |
+| Read the state, nodes, workloads, jobs and results | yes | yes | yes | yes |
+| Read the audit log, the users and the tokens (never their secrets) | | yes | | yes |
+| Submit, cancel, retry and delete jobs; pause, resume and stop nodes; acknowledge notifications | | | yes | yes |
+| Enroll, change and revoke nodes; approve workloads; manage users and tokens | | | | yes |
+| Data that a person sees | internal | internal | restricted | restricted |
+
+The auditor is beside the operator, not a step below it: it changes nothing except its own name and language. A token sees
+data up to its own highest classification, whatever its role is. In the audit log the line of a job with more sensitive
+data stays, but its details are only `{"withheld": true}`.
+
+`x-role` in the contract tells the role of every operation: `viewer` is for everyone, the others for that role and
+`admin`. Give a program an `operator` token with the lowest
 classification that is enough.
 
 ## Submit, wait, read

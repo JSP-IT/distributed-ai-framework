@@ -3,7 +3,7 @@
   "info": {
     "title": "Distributed AI Framework",
     "version": "0.1.0",
-    "description": "The integration API of the controller. Programs sign in with an API token (Authorization: Bearer daf_…) that an administrator makes in the console. The API never runs commands: a job names an approved workload and gives it data.",
+    "description": "The integration API of the controller. Programs sign in with an API token (Authorization: Bearer daf_…) that an administrator makes in the console. The API never runs commands: a job names an approved workload and gives it data. The field x-role of an operation tells who may use it: viewer means every role, any other role means that role and admin. An auditor reads what a viewer does, and also the audit log, the users and the API tokens; it changes nothing.",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -142,7 +142,7 @@
         ],
         "summary": "Version and limits",
         "x-role": "viewer",
-        "description": "Version and limits. Needs the role viewer or higher.",
+        "description": "Version and limits. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -168,7 +168,7 @@
         ],
         "summary": "Metrics for Prometheus",
         "x-role": "viewer",
-        "description": "Gauges in the Prometheus text format; give an API token of a viewer. Needs the role viewer or higher.",
+        "description": "Gauges in the Prometheus text format; give an API token of a viewer. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -256,7 +256,7 @@
         ],
         "summary": "Sign out",
         "x-role": "viewer",
-        "description": "Sign out. Needs the role viewer or higher.",
+        "description": "Sign out. For every role.",
         "responses": {
           "204": {
             "description": "Done"
@@ -278,7 +278,7 @@
         ],
         "summary": "Who am I",
         "x-role": "viewer",
-        "description": "Who am I. Needs the role viewer or higher.",
+        "description": "Who am I. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -302,7 +302,7 @@
         ],
         "summary": "Change my name or language",
         "x-role": "viewer",
-        "description": "Change my name or language. Needs the role viewer or higher.",
+        "description": "Change my name or language. For every role.",
         "requestBody": {
           "description": "The fields to change.",
           "required": true,
@@ -357,7 +357,7 @@
         ],
         "summary": "The state of the cluster",
         "x-role": "viewer",
-        "description": "The state of the cluster. Needs the role viewer or higher.",
+        "description": "The state of the cluster. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -383,7 +383,7 @@
         ],
         "summary": "Follow changes",
         "x-role": "viewer",
-        "description": "Server-Sent Events. Each event is called change and its data is {\"topics\": [\"jobs\", \"nodes\"]}. It tells what to read again and carries no other data. Needs the role viewer or higher.",
+        "description": "Server-Sent Events. Each event is called change and its data is {\"topics\": [\"jobs\", \"nodes\"]}. It tells what to read again and carries no other data. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -409,7 +409,7 @@
         ],
         "summary": "History of the whole cluster",
         "x-role": "viewer",
-        "description": "History of the whole cluster. Needs the role viewer or higher.",
+        "description": "History of the whole cluster. For every role.",
         "parameters": [
           {
             "name": "hours",
@@ -463,7 +463,7 @@
         ],
         "summary": "Performance",
         "x-role": "viewer",
-        "description": "Performance. Needs the role viewer or higher.",
+        "description": "Performance. For every role.",
         "parameters": [
           {
             "name": "hours",
@@ -505,7 +505,7 @@
         ],
         "summary": "Models on the connected nodes",
         "x-role": "viewer",
-        "description": "Models on the connected nodes. Needs the role viewer or higher.",
+        "description": "Models on the connected nodes. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -543,7 +543,7 @@
         ],
         "summary": "List nodes",
         "x-role": "viewer",
-        "description": "List nodes. Needs the role viewer or higher.",
+        "description": "List nodes. For every role.",
         "parameters": [
           {
             "name": "revoked",
@@ -592,7 +592,7 @@
         ],
         "summary": "One node",
         "x-role": "viewer",
-        "description": "One node. Needs the role viewer or higher.",
+        "description": "One node. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -631,7 +631,7 @@
         ],
         "summary": "Change a node's name, labels or policy",
         "x-role": "admin",
-        "description": "Change a node's name, labels or policy. Needs the role admin or higher.",
+        "description": "Change a node's name, labels or policy. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -714,7 +714,7 @@
         ],
         "summary": "History of a node",
         "x-role": "viewer",
-        "description": "History of a node. Needs the role viewer or higher.",
+        "description": "History of a node. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -781,7 +781,7 @@
         ],
         "summary": "Take no new tasks",
         "x-role": "operator",
-        "description": "Take no new tasks. Needs the role operator or higher.",
+        "description": "Take no new tasks. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -818,7 +818,7 @@
         ],
         "summary": "End the controller's pause or stop",
         "x-role": "operator",
-        "description": "Ends the controller's pause or stop. The owner's own pause or stop stays. Needs the role operator or higher.",
+        "description": "Ends the controller's pause or stop. The owner's own pause or stop stays. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -855,7 +855,7 @@
         ],
         "summary": "Emergency stop: stop the running tasks too",
         "x-role": "operator",
-        "description": "Emergency stop: stop the running tasks too. Needs the role operator or higher.",
+        "description": "Emergency stop: stop the running tasks too. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -892,7 +892,7 @@
         ],
         "summary": "Remove a node for good",
         "x-role": "admin",
-        "description": "Its certificates stop working at once and its tasks go to other nodes. Needs the role admin or higher.",
+        "description": "Its certificates stop working at once and its tasks go to other nodes. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -929,7 +929,7 @@
         ],
         "summary": "List enrollment tokens",
         "x-role": "admin",
-        "description": "List enrollment tokens. Needs the role admin or higher.",
+        "description": "List enrollment tokens. Needs the role admin.",
         "responses": {
           "200": {
             "description": "OK",
@@ -968,7 +968,7 @@
         ],
         "summary": "Make a one-time enrollment token",
         "x-role": "admin",
-        "description": "The token is shown only in this answer. It works once and only lets a node ask for membership. Needs the role admin or higher.",
+        "description": "The token is shown only in this answer. It works once and only lets a node ask for membership. Needs the role admin.",
         "requestBody": {
           "description": "For which computer the token is and how long it is valid.",
           "required": true,
@@ -1053,7 +1053,7 @@
         ],
         "summary": "Withdraw an unused token",
         "x-role": "admin",
-        "description": "Withdraw an unused token. Needs the role admin or higher.",
+        "description": "Withdraw an unused token. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -1090,7 +1090,7 @@
         ],
         "summary": "List membership requests",
         "x-role": "admin",
-        "description": "List membership requests. Needs the role admin or higher.",
+        "description": "List membership requests. Needs the role admin.",
         "responses": {
           "200": {
             "description": "OK",
@@ -1131,7 +1131,7 @@
         ],
         "summary": "Approve a node",
         "x-role": "admin",
-        "description": "Approve a node. Needs the role admin or higher.",
+        "description": "Approve a node. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -1188,7 +1188,7 @@
         ],
         "summary": "Reject a node",
         "x-role": "admin",
-        "description": "Reject a node. Needs the role admin or higher.",
+        "description": "Reject a node. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -1228,7 +1228,7 @@
         ],
         "summary": "List workload definitions",
         "x-role": "viewer",
-        "description": "List workload definitions. Needs the role viewer or higher.",
+        "description": "List workload definitions. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -1264,7 +1264,7 @@
         ],
         "summary": "Make a customized definition",
         "x-role": "admin",
-        "description": "Makes a draft from an existing handler with its own defaults and locked parameters. It can be used after an administrator has approved it. Needs the role admin or higher.",
+        "description": "Makes a draft from an existing handler with its own defaults and locked parameters. It can be used after an administrator has approved it. Needs the role admin.",
         "requestBody": {
           "description": "The definition, based on a handler that exists.",
           "required": true,
@@ -1333,7 +1333,7 @@
         ],
         "summary": "Approve (sign) or disable a definition",
         "x-role": "admin",
-        "description": "Approve (sign) or disable a definition. Needs the role admin or higher.",
+        "description": "Approve (sign) or disable a definition. Needs the role admin.",
         "parameters": [
           {
             "name": "name",
@@ -1411,7 +1411,7 @@
         ],
         "summary": "Submit a job",
         "x-role": "operator",
-        "description": "Submit a job. Needs the role operator or higher.",
+        "description": "Submit a job. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -1587,7 +1587,7 @@
         ],
         "summary": "List jobs",
         "x-role": "viewer",
-        "description": "List jobs. Needs the role viewer or higher.",
+        "description": "List jobs. For every role.",
         "parameters": [
           {
             "name": "status",
@@ -1666,7 +1666,7 @@
         ],
         "summary": "One job",
         "x-role": "viewer",
-        "description": "One job. Needs the role viewer or higher.",
+        "description": "One job. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -1705,7 +1705,7 @@
         ],
         "summary": "Delete a finished job with its data",
         "x-role": "operator",
-        "description": "Delete a finished job with its data. Needs the role operator or higher.",
+        "description": "Delete a finished job with its data. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -1745,7 +1745,7 @@
         ],
         "summary": "Cancel a job",
         "x-role": "operator",
-        "description": "Cancel a job. Needs the role operator or higher.",
+        "description": "Cancel a job. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -1785,7 +1785,7 @@
         ],
         "summary": "Run the failed tasks again",
         "x-role": "operator",
-        "description": "Run the failed tasks again. Needs the role operator or higher.",
+        "description": "Run the failed tasks again. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -1825,7 +1825,7 @@
         ],
         "summary": "Tasks of a job",
         "x-role": "viewer",
-        "description": "Tasks of a job. Needs the role viewer or higher.",
+        "description": "Tasks of a job. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -1918,7 +1918,7 @@
         ],
         "summary": "Results in the order of the items",
         "x-role": "viewer",
-        "description": "Can be read while the job runs. Needs the role viewer or higher.",
+        "description": "Can be read while the job runs. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -2010,7 +2010,7 @@
         ],
         "summary": "One task with its data and history",
         "x-role": "viewer",
-        "description": "One task with its data and history. Needs the role viewer or higher.",
+        "description": "One task with its data and history. For every role.",
         "parameters": [
           {
             "name": "id",
@@ -2051,7 +2051,7 @@
         ],
         "summary": "What waits and why",
         "x-role": "viewer",
-        "description": "What waits and why. Needs the role viewer or higher.",
+        "description": "What waits and why. For every role.",
         "responses": {
           "200": {
             "description": "OK",
@@ -2089,7 +2089,7 @@
         ],
         "summary": "Execution history",
         "x-role": "viewer",
-        "description": "Execution history. Needs the role viewer or higher.",
+        "description": "Execution history. For every role.",
         "parameters": [
           {
             "name": "node",
@@ -2169,7 +2169,7 @@
         ],
         "summary": "List notifications",
         "x-role": "viewer",
-        "description": "List notifications. Needs the role viewer or higher.",
+        "description": "List notifications. For every role.",
         "parameters": [
           {
             "name": "open",
@@ -2232,7 +2232,7 @@
         ],
         "summary": "Acknowledge all notifications",
         "x-role": "operator",
-        "description": "Acknowledge all notifications. Needs the role operator or higher.",
+        "description": "Acknowledge all notifications. Needs the role operator or admin.",
         "responses": {
           "204": {
             "description": "Done"
@@ -2254,7 +2254,7 @@
         ],
         "summary": "Acknowledge a notification",
         "x-role": "operator",
-        "description": "Acknowledge a notification. Needs the role operator or higher.",
+        "description": "Acknowledge a notification. Needs the role operator or admin.",
         "parameters": [
           {
             "name": "id",
@@ -2290,8 +2290,8 @@
           "Governance"
         ],
         "summary": "Audit log",
-        "x-role": "admin",
-        "description": "Audit log. Needs the role admin or higher.",
+        "x-role": "auditor",
+        "description": "Audit log. The line of a job whose data the caller may not see has only {\"withheld\": true} as its details. Needs the role auditor or admin.",
         "parameters": [
           {
             "name": "action",
@@ -2364,8 +2364,8 @@
           "Governance"
         ],
         "summary": "List users",
-        "x-role": "admin",
-        "description": "List users. Needs the role admin or higher.",
+        "x-role": "auditor",
+        "description": "List users. Needs the role auditor or admin.",
         "responses": {
           "200": {
             "description": "OK",
@@ -2404,7 +2404,7 @@
         ],
         "summary": "Add a user",
         "x-role": "admin",
-        "description": "Add a user. Needs the role admin or higher.",
+        "description": "Add a user. Needs the role admin.",
         "requestBody": {
           "description": "The person to add.",
           "required": true,
@@ -2456,7 +2456,7 @@
         ],
         "summary": "Change a user",
         "x-role": "admin",
-        "description": "Change a user. Needs the role admin or higher.",
+        "description": "Change a user. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -2515,8 +2515,8 @@
           "Governance"
         ],
         "summary": "List API tokens",
-        "x-role": "admin",
-        "description": "List API tokens. Needs the role admin or higher.",
+        "x-role": "auditor",
+        "description": "List API tokens. Needs the role auditor or admin.",
         "responses": {
           "200": {
             "description": "OK",
@@ -2555,7 +2555,7 @@
         ],
         "summary": "Make an API token",
         "x-role": "admin",
-        "description": "Make an API token. Needs the role admin or higher.",
+        "description": "Make an API token. Needs the role admin.",
         "requestBody": {
           "description": "The name and the rights of the token.",
           "required": true,
@@ -2622,7 +2622,7 @@
         ],
         "summary": "Withdraw an API token",
         "x-role": "admin",
-        "description": "Withdraw an API token. Needs the role admin or higher.",
+        "description": "Withdraw an API token. Needs the role admin.",
         "parameters": [
           {
             "name": "id",
@@ -2887,6 +2887,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]
@@ -5382,6 +5383,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]
@@ -5436,6 +5438,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]
@@ -5472,6 +5475,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]
@@ -5508,6 +5512,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]
@@ -5577,6 +5582,7 @@
             "type": "string",
             "enum": [
               "viewer",
+              "auditor",
               "operator",
               "admin"
             ]

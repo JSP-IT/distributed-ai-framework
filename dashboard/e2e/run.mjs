@@ -156,6 +156,43 @@ try {
     await other.context().close();
   });
 
+  await step('an auditor reads the administration, and nothing can be changed', async () => {
+    await cluster.api('POST', '/users', { email: 'auditor@example.com', displayName: 'Auditor', role: 'auditor', password: 'a long password' });
+    const other = watch(await (await browser.newContext({ locale: 'en-GB' })).newPage());
+    await signIn(other, 'auditor@example.com', 'a long password');
+    await other.getByRole('link', { name: 'Users and tokens' }).click();
+    await other.getByRole('cell', { name: 'viewer@example.com' }).waitFor();
+    assert.equal(await other.getByRole('main').locator('button, select, input, summary').count(), 0);
+    await other.getByRole('link', { name: 'Audit log' }).click();
+    await other.getByRole('cell', { name: 'enrollment.approve' }).first().waitFor();
+    await other.goto(`${cluster.url}/enrollment`);
+    await other.getByRole('heading', { level: 1, name: 'Overview' }).waitFor();
+    await other.context().close();
+  });
+
+  await step('the console follows the choice of a common start page, and tells its own', async () => {
+    const context = await browser.newContext({ locale: 'en-GB', colorScheme: 'light' });
+    const other = watch(await context.newPage());
+    const home = `http://daf.workbench.localhost:${new URL(cluster.url).port}`;
+    const choose = (language, theme) => context.addCookies([{ name: 'workbench_preferences', value: `language=${language}&theme=${theme}&domain=workbench.localhost`, domain: '.workbench.localhost', path: '/' }]);
+    const chosen = async () => (await context.cookies()).filter((c) => c.name === 'workbench_preferences').map((c) => [c.value, c.domain, c.sameSite]);
+    await choose('fi', 'dark');
+    await other.goto(home);
+    await other.getByLabel('Sähköpostiosoite').fill('auditor@example.com');
+    assert.equal(await other.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(16, 23, 24)');
+    await choose('en', 'light');
+    await other.evaluate(() => window.dispatchEvent(new Event('focus')));
+    assert.equal(await other.getByLabel('Email address').inputValue(), 'auditor@example.com');
+    await other.getByLabel('Password').fill('a long password');
+    await other.getByRole('button', { name: 'Sign in' }).click();
+    await other.getByRole('link', { name: 'Auditor', exact: true }).click();
+    await other.getByRole('button', { name: 'Suomi' }).click();
+    await other.getByRole('button', { name: 'Tumma' }).click();
+    assert.deepEqual(await chosen(), [['language=fi&theme=dark&domain=workbench.localhost', '.workbench.localhost', 'Lax']]);
+    await cluster.until('the language of the account', async () => (await cluster.api('GET', '/users')).items.find((u) => u.email === 'auditor@example.com').language === 'fi');
+    await context.close();
+  });
+
   await step('every page works in Finnish, in the dark and on a phone', async () => {
     await page.goto(`${cluster.url}/profile`);
     await page.getByRole('button', { name: 'Suomi' }).click();

@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/JSP-IT/distributed-ai-framework/api"
+	"github.com/JSP-IT/distributed-ai-framework/controller/internal/config"
 	"github.com/JSP-IT/distributed-ai-framework/controller/internal/core"
 	"github.com/JSP-IT/distributed-ai-framework/internal/version"
 	"github.com/JSP-IT/distributed-ai-framework/scheduler"
@@ -39,7 +41,8 @@ type request struct {
 	p *core.Principal
 }
 
-// Route is one operation of the API. Role is the lowest role that may use it; Public needs no sign-in.
+// Route is one operation of the API. Role is the role that it names, and core decides who has it:
+// what a viewer may do is for everyone, the rest for that role and administrators. Public needs no sign-in.
 type Route struct {
 	Method, Path, Role string
 	body               int64
@@ -51,10 +54,11 @@ const Public = "public"
 
 // Server serves the API and the console.
 type Server struct {
-	e      *core.Engine
-	log    *slog.Logger
-	secure bool
-	Routes []Route
+	e          *core.Engine
+	log        *slog.Logger
+	secure     bool
+	trustProxy bool
+	Routes     []Route
 }
 
 type created struct {
@@ -65,8 +69,8 @@ type created struct {
 type noContent struct{}
 
 // New makes the HTTP handler.
-func New(e *core.Engine, console fs.FS, publicURL string, log *slog.Logger) (*Server, http.Handler) {
-	s := &Server{e: e, log: log, secure: strings.HasPrefix(publicURL, "https://")}
+func New(e *core.Engine, console fs.FS, cfg *config.Config, log *slog.Logger) (*Server, http.Handler) {
+	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy}
 	s.Routes = s.routes()
 	mux := http.NewServeMux()
 	for _, r := range s.Routes {
@@ -104,7 +108,16 @@ func (s *Server) protect(next http.Handler) http.Handler {
 	})
 }
 
-func clientAddress(r *http.Request) string {
+// address is where the request comes from. With one trusted proxy in front it is the last address of X-Forwarded-For,
+// because the proxy adds the one it sees to the end; the ones before it come from the client and can be anything.
+func (s *Server) address(r *http.Request) string {
+	if v := r.Header.Values("X-Forwarded-For"); s.trustProxy && len(v) > 0 {
+		last := v[len(v)-1]
+		last = strings.TrimSpace(last[strings.LastIndex(last, ",")+1:])
+		if a, err := netip.ParseAddr(last); err == nil {
+			return a.Unmap().String()
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -121,7 +134,7 @@ func (s *Server) principal(r *http.Request) (*core.Principal, error) {
 		if !ok {
 			return nil, refused
 		}
-		p, err = s.e.ByToken(r.Context(), clientAddress(r), token)
+		p, err = s.e.ByToken(r.Context(), s.address(r), token)
 	} else {
 		c, cerr := r.Cookie(cookieName)
 		if cerr != nil {
@@ -130,7 +143,7 @@ func (s *Server) principal(r *http.Request) (*core.Principal, error) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get(CSRFHeader) == "" {
 			return nil, &core.Problem{Status: 403, Code: "csrf", Message: "the header " + CSRFHeader + " is missing"}
 		}
-		p, err = s.e.BySession(r.Context(), clientAddress(r), c.Value)
+		p, err = s.e.BySession(r.Context(), s.address(r), c.Value)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, refused
@@ -265,7 +278,7 @@ func (s *Server) setCookie(w http.ResponseWriter, value string, age int) {
 
 func (s *Server) routes() []Route {
 	e := s.e
-	const viewer, operator, admin = "viewer", "operator", "admin"
+	const viewer, auditor, operator, admin = "viewer", "auditor", "operator", "admin"
 	return []Route{
 		// Health and description
 		{Method: "GET", Path: "/healthz", Role: Public, do: func(*request) (any, error) { return map[string]string{"status": "ok"}, nil }},
@@ -295,11 +308,11 @@ func (s *Server) routes() []Route {
 			if err := r.read(&b); err != nil {
 				return nil, err
 			}
-			token, err := e.Login(r.Context(), clientAddress(r.Request), strings.TrimSpace(b.Email), b.Password)
+			token, err := e.Login(r.Context(), s.address(r.Request), strings.TrimSpace(b.Email), b.Password)
 			if err != nil {
 				return nil, err
 			}
-			p, err := e.BySession(r.Context(), clientAddress(r.Request), token)
+			p, err := e.BySession(r.Context(), s.address(r.Request), token)
 			if err != nil {
 				return nil, err
 			}
@@ -501,14 +514,14 @@ func (s *Server) routes() []Route {
 		{Method: "POST", Path: "/api/v1/notifications/{id}/acknowledge", Role: operator, do: func(r *request) (any, error) {
 			return done(e.Acknowledge(r.Context(), r.p.Actor, r.PathValue("id")))
 		}},
-		{Method: "GET", Path: "/api/v1/audit", Role: admin, do: func(r *request) (any, error) {
+		{Method: "GET", Path: "/api/v1/audit", Role: auditor, do: func(r *request) (any, error) {
 			n, err := r.number("limit", 100, 1, 500)
 			if err != nil {
 				return nil, err
 			}
-			return items(e.AuditLog(r.Context(), r.q("action"), r.q("after"), n))
+			return items(e.AuditLog(r.Context(), r.p, r.q("action"), r.q("after"), n))
 		}},
-		{Method: "GET", Path: "/api/v1/users", Role: admin, do: func(r *request) (any, error) { return items(e.Users(r.Context())) }},
+		{Method: "GET", Path: "/api/v1/users", Role: auditor, do: func(r *request) (any, error) { return items(e.Users(r.Context())) }},
 		{Method: "POST", Path: "/api/v1/users", Role: admin, do: func(r *request) (any, error) {
 			var n core.NewUser
 			if err := r.read(&n); err != nil {
@@ -524,7 +537,7 @@ func (s *Server) routes() []Route {
 			}
 			return done(e.ChangeUser(r.Context(), r.p.Actor, r.PathValue("id"), c))
 		}},
-		{Method: "GET", Path: "/api/v1/tokens", Role: admin, do: func(r *request) (any, error) { return items(e.APITokens(r.Context())) }},
+		{Method: "GET", Path: "/api/v1/tokens", Role: auditor, do: func(r *request) (any, error) { return items(e.APITokens(r.Context())) }},
 		{Method: "POST", Path: "/api/v1/tokens", Role: admin, do: func(r *request) (any, error) {
 			var n core.NewAPIToken
 			if err := r.read(&n); err != nil {

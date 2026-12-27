@@ -39,10 +39,12 @@ Security fixes go to the latest release.
   cookie, which is `Secure` when `DAF_PUBLIC_URL` begins with https. A changed role or password ends them.
 - **Programs:** API tokens with a role, a highest data classification and, if wanted, an end date. The database has only
   the hashes of tokens and sessions.
-- **Authorization:** three roles, checked for every operation. The tests go through every operation of the API contract
-  with every role.
+- **Authorization:** four roles, checked for every operation ([who may do what](docs/api.md#access)). An auditor reads the
+  audit log, the users and the tokens without their secrets, and changes nothing. The tests go through every operation of
+  the API contract with every role.
 - **Data classification:** public, internal, confidential and restricted. A job goes only to nodes and providers that may
-  see its classification, and someone who may not see it gets the same answer as for a job that does not exist.
+  see its classification, and someone who may not see it gets the same answer as for a job that does not exist. The
+  audit log tells such a reader who did what to which job, without its name and classification.
 - **Keys at rest:** the authority's key and the signing key are encrypted in the database with AES-256-GCM under
   `DAF_SECRET_KEY`.
 - **Audit log:** sign-ins and changes of nodes, jobs, workloads and access. The database refuses to change or delete the
@@ -73,8 +75,9 @@ Security fixes go to the latest release.
 ## Operating it
 
 - Serve the console over HTTPS, with a reverse proxy or `DAF_HTTP_TLS_CERT` and `DAF_HTTP_TLS_KEY`, and set
-  `DAF_PUBLIC_URL` to the https address. Behind a proxy the counter by address sees only the proxy, so limit sign-ins
-  there too.
+  `DAF_PUBLIC_URL` to the https address. Behind one reverse proxy set `DAF_TRUST_PROXY=true`. Without it the audit log
+  has the proxy's address, and twenty wrong passwords from anyone stop signing in for everybody. Never set it when port
+  8520 can be reached past the proxy.
 - Keep `DAF_SECRET_KEY` apart from the backups of the database: without it the nodes have to enroll again, and with both
   someone could make certificates of their own.
 - Remove `DAF_ADMIN_PASSWORD` from the settings after the first start.

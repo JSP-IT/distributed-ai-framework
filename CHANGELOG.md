@@ -6,6 +6,28 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Role `auditor`**, for people and API tokens: reads what a viewer does, and also the audit log, the users and the API
+  tokens without their secrets. It changes nothing. The first start updates the database; version 0.1.0 does not open it
+  after that, so make a backup first.
+- **Shared language and appearance:** when a common start page has made the cookie `workbench_preferences`, the console
+  follows it and updates it. Alone nothing changes.
+- `DAF_TRUST_PROXY=true` for a controller behind one reverse proxy: the audit log and the counter of wrong passwords use
+  the client's address and not the proxy's.
+- `daf-agent run` accepts `DAF_ENROLL_TOKEN_FILE` and waits until the file is there, for installations in which the token is
+  made after the agent has started.
+
+### Changed
+
+- In the audit log, the name and the classification of a job whose data the reader may not see are left out. This concerns
+  also an `admin` token whose highest classification is below the job's.
+- The Finnish names of the roles are now Lukija, Auditoija, Käyttäjä and Ylläpitäjä.
+
+### Fixed
+
+- A saved dark or light appearance is in use before the page is drawn for the first time.
+
 ## [0.1.0] - 2026-12-27
 
 First version: distributed tasks over the computers that you already have.

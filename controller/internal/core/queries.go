@@ -657,8 +657,10 @@ type AuditEntry struct {
 	Address string          `json:"address"`
 }
 
-// AuditLog lists it, newest first. Continue with the id of the last line.
-func (e *Engine) AuditLog(ctx context.Context, action, after string, limit int) ([]AuditEntry, error) {
-	return query[AuditEntry](ctx, e, `select id, at, actor, action, target, detail, address from audit_log
-		where ($1 = '' or starts_with(action, $1)) and ($2 = '' or id < (select id from audit_log where id::text = $2)) order by id desc limit $3`, action, after, limit)
+// AuditLog lists it, newest first. Continue with the id of the last line. The line of a job that the principal may not
+// see stays, because a log with silent gaps misleads, but it does not tell the job's name or classification.
+func (e *Engine) AuditLog(ctx context.Context, p *Principal, action, after string, limit int) ([]AuditEntry, error) {
+	return query[AuditEntry](ctx, e, `select id, at, actor, action, target,
+		case when action = 'job.submit' and not coalesce(detail->>'classification' = any($4), false) then '{"withheld": true}'::jsonb else detail end, address from audit_log
+		where ($1 = '' or starts_with(action, $1)) and ($2 = '' or id < (select id from audit_log where id::text = $2)) order by id desc limit $3`, action, after, limit, p.levels())
 }

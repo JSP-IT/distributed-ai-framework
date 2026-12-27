@@ -1,3 +1,4 @@
+// @vitest-environment-options {"url": "http://daf.workbench.localhost/"}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { en } from '../src/i18n/en.ts';
 import { fi } from '../src/i18n/fi.ts';
 import { fit, layout } from '../src/topology.tsx';
 import { t2 } from '../src/i18n/index.tsx';
+import { applyTheme } from '../src/theme.ts';
 import { textItems } from '../src/pages/NewJob.tsx';
 import { brief, totals } from '../src/pages/Jobs.tsx';
 
@@ -55,33 +57,42 @@ const node = {
   capabilities: { os: { family: 'linux', name: 'Debian', version: '13', kernel: '6' }, cpu: { arch: 'arm64', model: '', logicalCores: 4 }, memoryTotalMb: 4096, handlers: [], runtimes: [] },
   limits: { maxConcurrentTasks: 2 }, nodeStatus: { accepting: true, reasons: [], cpuPercent: 40, memoryAvailableMb: 2048, health: 'healthy' },
 };
-const answers = (role: string): Record<string, unknown> => ({
-  '/me': { id: 'u', name: 'user:a@example.com', displayName: 'Aino', email: 'a@example.com', role, language: 'en', maxClassification: 'internal' },
+const answers = (role: string, language = 'en'): Record<string, unknown> => ({
+  '/me': { id: 'u', name: 'user:a@example.com', displayName: 'Aino', email: 'a@example.com', role, language, maxClassification: 'internal' },
   '/overview': { nodes: { total: 1, online: 1, accepting: 1 }, resources: { cpuCores: 4, cpuPercent: 40, memoryTotalMb: 4096, memoryAvailableMb: 2048, gpus: 0, gpuMemoryMb: 0, slots: 2, runningTasks: 1 }, tasks: { queued: 0, blocked: 0, running: 1 }, jobs: { open: 1, succeeded: 0, partial: 0, failed: 0 }, openNotifications: 3, pendingEnrollments: 0 },
   '/nodes': { items: [node] },
   '/nodes/n1': node,
+  '/users': { items: [{ id: 'x', email: 'b@example.com', displayName: 'Bo', role: 'operator', language: 'en', disabled: false, createdAt: '2026-12-01T10:00:00Z', lastLoginAt: null }] },
+  '/tokens': { items: [{ id: 'k', name: 'ci', role: 'operator', maxClassification: 'internal', createdBy: 'user:a@example.com', createdAt: '2026-12-01T10:00:00Z', expiresAt: null, lastUsedAt: null, revokedAt: null }] },
+  '/audit': { items: [{ id: 'l', at: '2026-12-01T10:00:00Z', actor: 'user:a@example.com', action: 'login', target: 'u', detail: {}, address: '127.0.0.1' }] },
 });
 
 describe('the console', () => {
   let calls: { method: string; path: string; body?: string }[];
   let role: string | null;
+  let language: string;
   beforeEach(() => {
     calls = [];
     role = 'admin';
+    language = 'en';
     vi.stubGlobal('EventSource', class { addEventListener() {} close() {} });
     vi.stubGlobal('scrollTo', () => {});
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const path = url.replace('/api/v1', '');
       calls.push({ method: init.method!, path, ...(init.body ? { body: init.body as string } : {}) });
       if (!role) return Response.json({ code: 'unauthenticated', detail: 'sign in' }, { status: 401 });
+      if (path === '/me' && init.method === 'PATCH') language = (JSON.parse(init.body as string) as { language: string }).language;
       if (init.method !== 'GET') return new Response(null, { status: 204 });
-      return Response.json(answers(role)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
+      return Response.json(answers(role, language)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
     });
   });
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     localStorage.clear();
+    document.cookie = 'workbench_preferences=; Domain=workbench.localhost; Path=/; Max-Age=0';
+    document.cookie = 'workbench_preferences=; Path=/; Max-Age=0';
+    delete document.documentElement.dataset.theme;
   });
   const open = (path: string) =>
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></QueryClientProvider>);
@@ -103,6 +114,137 @@ describe('the console', () => {
     expect(menu.queryByText('Audit log')).toBeNull();
     expect(menu.getByText('3')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'New job' })).toBeNull();
+  });
+
+  it('shows an auditor the administration without anything to change', async () => {
+    role = 'auditor';
+    open('/access');
+    const users = within(await screen.findByRole('region', { name: 'Users' }));
+    expect(users.getByText('b@example.com')).toBeTruthy();
+    expect(users.getByText('Operator')).toBeTruthy();
+    const tokens = within(await screen.findByRole('region', { name: 'API tokens' }));
+    expect(tokens.getByText('ci')).toBeTruthy();
+    const page = within(screen.getByRole('main'));
+    for (const kind of ['button', 'combobox', 'textbox', 'group']) expect(page.queryAllByRole(kind), kind).toEqual([]);
+    const menu = within(screen.getByRole('navigation'));
+    expect(menu.queryByText('Enrollment')).toBeNull();
+    fireEvent.click(menu.getByText('Audit log'));
+    expect(await screen.findByText('login')).toBeTruthy();
+    for (const [link, button] of [['Jobs', 'New job'], ['Nodes', 'Add a node']] as const) {
+      fireEvent.click(menu.getByRole('link', { name: link }));
+      await screen.findByRole('heading', { level: 1, name: link });
+      expect(screen.queryByRole('link', { name: button })).toBeNull();
+    }
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+
+  it.each(['viewer', 'auditor'])('gives a node page of a %s no actions', async (r) => {
+    role = r;
+    open('/nodes/n1');
+    await screen.findByRole('heading', { level: 1, name: 'worker-1' });
+    for (const name of ['Pause', 'Emergency stop', 'Save']) expect(screen.queryByRole('button', { name })).toBeNull();
+  });
+
+  describe('with other applications', () => {
+    const set = (value: string, domain = 'workbench.localhost') => { document.cookie = `workbench_preferences=${value}&domain=${domain}; Domain=workbench.localhost; Path=/`; };
+    const cookie = () => Object.fromEntries(new URLSearchParams(/workbench_preferences=([^;]*)/.exec(document.cookie)?.[1]));
+    const saved = () => calls.filter((c) => c.method === 'PATCH' && c.path === '/me').map((c) => c.body);
+    const theme = () => document.documentElement.dataset.theme;
+    const back = () => fireEvent.focus(window);
+
+    it('alone, everything is as before and no cookie is made', async () => {
+      localStorage.setItem('daf-theme', 'dark');
+      language = 'fi';
+      applyTheme();
+      open('/profile');
+      fireEvent.click(await screen.findByRole('button', { name: 'Vaalea' })); // the language of the person's account
+      fireEvent.click(screen.getByRole('button', { name: 'English' }));
+      await screen.findByRole('button', { name: 'Light' });
+      back();
+      await waitFor(() => expect(saved()).toEqual(['{"language":"en"}']));
+      expect([theme(), localStorage.getItem('daf-theme'), localStorage.getItem('daf-language'), document.cookie]).toEqual(['light', 'light', 'en', '']);
+    });
+
+    it('the shared choice wins when the page loads, and the language is saved once', async () => {
+      localStorage.setItem('daf-theme', 'light');
+      localStorage.setItem('daf-language', 'en');
+      set('theme=dark&language=fi');
+      applyTheme();
+      expect(theme()).toBe('dark');
+      open('/profile');
+      expect((await screen.findByRole('button', { name: 'Tumma' })).getAttribute('aria-pressed')).toBe('true');
+      expect(document.documentElement.lang).toBe('fi');
+      await waitFor(() => expect(saved()).toEqual(['{"language":"fi"}']));
+      back();
+      await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/me').length).toBeGreaterThan(1));
+      expect(saved()).toHaveLength(1);
+    });
+
+    it('a language that the account already has is not saved again', async () => {
+      language = 'fi';
+      set('language=fi&theme=system');
+      open('/profile');
+      await screen.findByRole('button', { name: 'Tumma' });
+      expect(saved()).toEqual([]);
+    });
+
+    it('takes each part by itself and ignores what it does not know', async () => {
+      localStorage.setItem('daf-theme', 'light');
+      set('language=fi&theme=pink');
+      applyTheme();
+      role = null;
+      open('/');
+      expect(await screen.findByRole('button', { name: 'Kirjaudu sisään' })).toBeTruthy();
+      expect(theme()).toBe('light');
+      cleanup();
+      localStorage.clear();
+      set('language=sv&theme=dark');
+      applyTheme();
+      open('/');
+      expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+      expect(theme()).toBe('dark');
+    });
+
+    it.each(['example.com', 'bench.localhost', 'other.workbench.localhost', ''])('ignores the cookie of the domain "%s" and leaves it alone', async (domain) => {
+      set('language=fi&theme=dark', domain);
+      const before = document.cookie;
+      applyTheme();
+      open('/profile');
+      fireEvent.click(await screen.findByRole('button', { name: 'Light' }));
+      expect(theme()).toBe('light');
+      expect(document.cookie).toBe(before);
+      expect(before).toContain('language=fi');
+    });
+
+    it('its own switch tells the others and keeps the other parts', async () => {
+      set('language=en&theme=system&later=1');
+      open('/profile');
+      fireEvent.click(await screen.findByRole('button', { name: 'Dark' }));
+      expect(cookie()).toEqual({ language: 'en', theme: 'dark', later: '1', domain: 'workbench.localhost' });
+      fireEvent.click(screen.getByRole('button', { name: 'Suomi' }));
+      expect(cookie()).toEqual({ language: 'fi', theme: 'dark', later: '1', domain: 'workbench.localhost' });
+      await screen.findByRole('button', { name: 'Tumma' });
+      await waitFor(() => expect(language).toBe('fi'));
+      expect(saved()).toHaveLength(1);
+    });
+
+    it('takes a change into use on return, and what was being written stays', async () => {
+      set('language=en&theme=light');
+      open('/access');
+      const email = await screen.findByLabelText<HTMLInputElement>('Email address');
+      fireEvent.change(email, { target: { value: 'half@' } });
+      set('language=fi&theme=dark');
+      back();
+      expect((await screen.findByLabelText<HTMLInputElement>('Sähköpostiosoite')).value).toBe('half@');
+      expect(screen.getByLabelText('Sähköpostiosoite')).toBe(email);
+      expect(theme()).toBe('dark');
+      await waitFor(() => expect(saved()).toEqual(['{"language":"fi"}']));
+      set('language=en&theme=dark');
+      fireEvent(document, new Event('visibilitychange'));
+      await screen.findByLabelText('Email address');
+      await waitFor(() => expect(language).toBe('en'));
+      expect(saved()).toHaveLength(2);
+    });
   });
 
   it('asks before an emergency stop', async () => {

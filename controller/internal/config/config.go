@@ -22,6 +22,8 @@ type Config struct {
 	PublicURL string // the console's address in a browser; https makes the cookie secure
 	TLSCert   string // optional certificate for the console and the API
 	TLSKey    string
+	// TrustProxy believes the last address of X-Forwarded-For, which exactly one proxy in front has added.
+	TrustProxy bool
 
 	GRPCAddr  string
 	GRPCNames []string // names and addresses that agents use for the controller
@@ -69,13 +71,24 @@ func (r *reader) number(name string, def, low, high int) int {
 	return n
 }
 
+func (r *reader) yes(name string) bool {
+	switch r.text(name, "false") {
+	case "true":
+		return true
+	case "false":
+	default:
+		r.errs = append(r.errs, fmt.Errorf("%s must be true or false", name))
+	}
+	return false
+}
+
 // Load reads and checks the settings; get is os.Getenv.
 func Load(get func(string) string) (*Config, error) {
 	r := &reader{get: get}
 	c := &Config{
 		DatabaseURL: r.secret("DAF_DATABASE_URL"), HTTPAddr: r.text("DAF_HTTP_ADDR", "127.0.0.1:8520"),
 		PublicURL: strings.TrimRight(r.text("DAF_PUBLIC_URL", "http://localhost:8520"), "/"),
-		TLSCert:   r.text("DAF_HTTP_TLS_CERT", ""), TLSKey: r.text("DAF_HTTP_TLS_KEY", ""),
+		TLSCert:   r.text("DAF_HTTP_TLS_CERT", ""), TLSKey: r.text("DAF_HTTP_TLS_KEY", ""), TrustProxy: r.yes("DAF_TRUST_PROXY"),
 		GRPCAddr: r.text("DAF_GRPC_ADDR", ":8521"), AdminEmail: r.text("DAF_ADMIN_EMAIL", ""), AdminPassword: r.secret("DAF_ADMIN_PASSWORD"),
 		Heartbeat:   time.Duration(r.number("DAF_HEARTBEAT_SECONDS", 5, 1, 60)) * time.Second,
 		Lease:       time.Duration(r.number("DAF_LEASE_SECONDS", 30, 3, 3600)) * time.Second,

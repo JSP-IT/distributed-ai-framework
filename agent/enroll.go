@@ -9,7 +9,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
+	"os"
 	"strings"
 	"time"
 
@@ -66,6 +68,29 @@ func firstContact(fingerprint, name string, found *string, wrong func(error)) *t
 func dial(c *config.Config, t *tls.Config, opts ...grpc.DialOption) (*grpc.ClientConn, error) {
 	return grpc.NewClient("dns:///"+c.Controller, append(opts, grpc.WithTransportCredentials(credentials.NewTLS(t)), grpc.WithNoProxy(),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(maxMessage), grpc.MaxCallSendMsgSize(maxMessage)))...)
+}
+
+// waitForToken reads the enrollment token from a file that can appear later, because the token is made when the controller
+// is already running. The token itself never goes to the log.
+func (a *Agent) waitForToken(ctx context.Context, file string) (string, error) {
+	for n := 0; ; n++ {
+		raw, err := os.ReadFile(file)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", fmt.Errorf("the enrollment token: %w", err)
+		}
+		if token := strings.TrimSpace(string(raw)); token != "" { // an empty file is still being written
+			return token, nil
+		}
+		if n%60 == 0 {
+			a.log.Info("waiting for the file that has the enrollment token", "node", a.cfg.Name, "file", file)
+		}
+		a.writeStatus("waiting for the enrollment token", id0)
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
 }
 
 // enroll asks for membership with a one-time token. The answer comes later, from an administrator.

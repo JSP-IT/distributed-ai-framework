@@ -27,7 +27,8 @@ const usage = `Usage: daf-agent [--config file] <command>
   check                show what this computer would report and which limits are in force
   enroll [--token-file file]
                        ask for membership; the token is read from the file, DAF_ENROLL_TOKEN or standard input
-  run                  take part; this is what the service runs
+  run                  take part; this is what the service runs. A new node asks for membership with DAF_ENROLL_TOKEN,
+                       or waits for the file that DAF_ENROLL_TOKEN_FILE names
   status               show what the agent does now
   pause                finish the running tasks and take no new ones
   stop-tasks           stop all tasks at once and take no new ones
@@ -112,7 +113,9 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		return service(ctx, func(ctx context.Context) error { return a.Run(ctx, os.Getenv("DAF_ENROLL_TOKEN")) })
+		return service(ctx, func(ctx context.Context) error {
+			return a.Run(ctx, os.Getenv("DAF_ENROLL_TOKEN"), os.Getenv("DAF_ENROLL_TOKEN_FILE"))
+		})
 	case "status", "pause", "resume", "stop-tasks", "leave":
 		o, err := agent.OpenOwner(*path)
 		if err != nil {

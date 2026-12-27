@@ -73,7 +73,7 @@ export interface paths {
         };
         /**
          * Version and limits
-         * @description Version and limits. Needs the role viewer or higher.
+         * @description Version and limits. For every role.
          */
         get: operations["info"];
         put?: never;
@@ -93,7 +93,7 @@ export interface paths {
         };
         /**
          * Metrics for Prometheus
-         * @description Gauges in the Prometheus text format; give an API token of a viewer. Needs the role viewer or higher.
+         * @description Gauges in the Prometheus text format; give an API token of a viewer. For every role.
          */
         get: operations["prometheus"];
         put?: never;
@@ -135,7 +135,7 @@ export interface paths {
         put?: never;
         /**
          * Sign out
-         * @description Sign out. Needs the role viewer or higher.
+         * @description Sign out. For every role.
          */
         post: operations["logout"];
         delete?: never;
@@ -153,7 +153,7 @@ export interface paths {
         };
         /**
          * Who am I
-         * @description Who am I. Needs the role viewer or higher.
+         * @description Who am I. For every role.
          */
         get: operations["me"];
         put?: never;
@@ -163,7 +163,7 @@ export interface paths {
         head?: never;
         /**
          * Change my name or language
-         * @description Change my name or language. Needs the role viewer or higher.
+         * @description Change my name or language. For every role.
          */
         patch: operations["changeMe"];
         trace?: never;
@@ -177,7 +177,7 @@ export interface paths {
         };
         /**
          * The state of the cluster
-         * @description The state of the cluster. Needs the role viewer or higher.
+         * @description The state of the cluster. For every role.
          */
         get: operations["overview"];
         put?: never;
@@ -197,7 +197,7 @@ export interface paths {
         };
         /**
          * Follow changes
-         * @description Server-Sent Events. Each event is called change and its data is {"topics": ["jobs", "nodes"]}. It tells what to read again and carries no other data. Needs the role viewer or higher.
+         * @description Server-Sent Events. Each event is called change and its data is {"topics": ["jobs", "nodes"]}. It tells what to read again and carries no other data. For every role.
          */
         get: operations["events"];
         put?: never;
@@ -217,7 +217,7 @@ export interface paths {
         };
         /**
          * History of the whole cluster
-         * @description History of the whole cluster. Needs the role viewer or higher.
+         * @description History of the whole cluster. For every role.
          */
         get: operations["clusterMetrics"];
         put?: never;
@@ -237,7 +237,7 @@ export interface paths {
         };
         /**
          * Performance
-         * @description Performance. Needs the role viewer or higher.
+         * @description Performance. For every role.
          */
         get: operations["stats"];
         put?: never;
@@ -257,7 +257,7 @@ export interface paths {
         };
         /**
          * Models on the connected nodes
-         * @description Models on the connected nodes. Needs the role viewer or higher.
+         * @description Models on the connected nodes. For every role.
          */
         get: operations["models"];
         put?: never;
@@ -277,7 +277,7 @@ export interface paths {
         };
         /**
          * List nodes
-         * @description List nodes. Needs the role viewer or higher.
+         * @description List nodes. For every role.
          */
         get: operations["nodes"];
         put?: never;
@@ -297,7 +297,7 @@ export interface paths {
         };
         /**
          * One node
-         * @description One node. Needs the role viewer or higher.
+         * @description One node. For every role.
          */
         get: operations["node"];
         put?: never;
@@ -307,7 +307,7 @@ export interface paths {
         head?: never;
         /**
          * Change a node's name, labels or policy
-         * @description Change a node's name, labels or policy. Needs the role admin or higher.
+         * @description Change a node's name, labels or policy. Needs the role admin.
          */
         patch: operations["changeNode"];
         trace?: never;
@@ -321,7 +321,7 @@ export interface paths {
         };
         /**
          * History of a node
-         * @description History of a node. Needs the role viewer or higher.
+         * @description History of a node. For every role.
          */
         get: operations["nodeMetrics"];
         put?: never;
@@ -343,7 +343,7 @@ export interface paths {
         put?: never;
         /**
          * Take no new tasks
-         * @description Take no new tasks. Needs the role operator or higher.
+         * @description Take no new tasks. Needs the role operator or admin.
          */
         post: operations["pauseNode"];
         delete?: never;
@@ -363,7 +363,7 @@ export interface paths {
         put?: never;
         /**
          * End the controller's pause or stop
-         * @description Ends the controller's pause or stop. The owner's own pause or stop stays. Needs the role operator or higher.
+         * @description Ends the controller's pause or stop. The owner's own pause or stop stays. Needs the role operator or admin.
          */
         post: operations["resumeNode"];
         delete?: never;
@@ -383,7 +383,7 @@ export interface paths {
         put?: never;
         /**
          * Emergency stop: stop the running tasks too
-         * @description Emergency stop: stop the running tasks too. Needs the role operator or higher.
+         * @description Emergency stop: stop the running tasks too. Needs the role operator or admin.
          */
         post: operations["stopNode"];
         delete?: never;
@@ -403,7 +403,7 @@ export interface paths {
         put?: never;
         /**
          * Remove a node for good
-         * @description Its certificates stop working at once and its tasks go to other nodes. Needs the role admin or higher.
+         * @description Its certificates stop working at once and its tasks go to other nodes. Needs the role admin.
          */
         post: operations["revokeNode"];
         delete?: never;
@@ -421,13 +421,13 @@ export interface paths {
         };
         /**
          * List enrollment tokens
-         * @description List enrollment tokens. Needs the role admin or higher.
+         * @description List enrollment tokens. Needs the role admin.
          */
         get: operations["enrollmentTokens"];
         put?: never;
         /**
          * Make a one-time enrollment token
-         * @description The token is shown only in this answer. It works once and only lets a node ask for membership. Needs the role admin or higher.
+         * @description The token is shown only in this answer. It works once and only lets a node ask for membership. Needs the role admin.
          */
         post: operations["createEnrollmentToken"];
         delete?: never;
@@ -448,7 +448,7 @@ export interface paths {
         post?: never;
         /**
          * Withdraw an unused token
-         * @description Withdraw an unused token. Needs the role admin or higher.
+         * @description Withdraw an unused token. Needs the role admin.
          */
         delete: operations["revokeEnrollmentToken"];
         options?: never;
@@ -465,7 +465,7 @@ export interface paths {
         };
         /**
          * List membership requests
-         * @description List membership requests. Needs the role admin or higher.
+         * @description List membership requests. Needs the role admin.
          */
         get: operations["enrollments"];
         put?: never;
@@ -487,7 +487,7 @@ export interface paths {
         put?: never;
         /**
          * Approve a node
-         * @description Approve a node. Needs the role admin or higher.
+         * @description Approve a node. Needs the role admin.
          */
         post: operations["approveEnrollment"];
         delete?: never;
@@ -507,7 +507,7 @@ export interface paths {
         put?: never;
         /**
          * Reject a node
-         * @description Reject a node. Needs the role admin or higher.
+         * @description Reject a node. Needs the role admin.
          */
         post: operations["rejectEnrollment"];
         delete?: never;
@@ -525,13 +525,13 @@ export interface paths {
         };
         /**
          * List workload definitions
-         * @description List workload definitions. Needs the role viewer or higher.
+         * @description List workload definitions. For every role.
          */
         get: operations["workloads"];
         put?: never;
         /**
          * Make a customized definition
-         * @description Makes a draft from an existing handler with its own defaults and locked parameters. It can be used after an administrator has approved it. Needs the role admin or higher.
+         * @description Makes a draft from an existing handler with its own defaults and locked parameters. It can be used after an administrator has approved it. Needs the role admin.
          */
         post: operations["createWorkload"];
         delete?: never;
@@ -550,7 +550,7 @@ export interface paths {
         get?: never;
         /**
          * Approve (sign) or disable a definition
-         * @description Approve (sign) or disable a definition. Needs the role admin or higher.
+         * @description Approve (sign) or disable a definition. Needs the role admin.
          */
         put: operations["setWorkloadStatus"];
         post?: never;
@@ -569,13 +569,13 @@ export interface paths {
         };
         /**
          * List jobs
-         * @description List jobs. Needs the role viewer or higher.
+         * @description List jobs. For every role.
          */
         get: operations["jobs"];
         put?: never;
         /**
          * Submit a job
-         * @description Submit a job. Needs the role operator or higher.
+         * @description Submit a job. Needs the role operator or admin.
          */
         post: operations["submitJob"];
         delete?: never;
@@ -593,14 +593,14 @@ export interface paths {
         };
         /**
          * One job
-         * @description One job. Needs the role viewer or higher.
+         * @description One job. For every role.
          */
         get: operations["job"];
         put?: never;
         post?: never;
         /**
          * Delete a finished job with its data
-         * @description Delete a finished job with its data. Needs the role operator or higher.
+         * @description Delete a finished job with its data. Needs the role operator or admin.
          */
         delete: operations["deleteJob"];
         options?: never;
@@ -619,7 +619,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel a job
-         * @description Cancel a job. Needs the role operator or higher.
+         * @description Cancel a job. Needs the role operator or admin.
          */
         post: operations["cancelJob"];
         delete?: never;
@@ -639,7 +639,7 @@ export interface paths {
         put?: never;
         /**
          * Run the failed tasks again
-         * @description Run the failed tasks again. Needs the role operator or higher.
+         * @description Run the failed tasks again. Needs the role operator or admin.
          */
         post: operations["retryJob"];
         delete?: never;
@@ -657,7 +657,7 @@ export interface paths {
         };
         /**
          * Tasks of a job
-         * @description Tasks of a job. Needs the role viewer or higher.
+         * @description Tasks of a job. For every role.
          */
         get: operations["jobTasks"];
         put?: never;
@@ -677,7 +677,7 @@ export interface paths {
         };
         /**
          * Results in the order of the items
-         * @description Can be read while the job runs. Needs the role viewer or higher.
+         * @description Can be read while the job runs. For every role.
          */
         get: operations["jobResults"];
         put?: never;
@@ -697,7 +697,7 @@ export interface paths {
         };
         /**
          * One task with its data and history
-         * @description One task with its data and history. Needs the role viewer or higher.
+         * @description One task with its data and history. For every role.
          */
         get: operations["task"];
         put?: never;
@@ -717,7 +717,7 @@ export interface paths {
         };
         /**
          * What waits and why
-         * @description What waits and why. Needs the role viewer or higher.
+         * @description What waits and why. For every role.
          */
         get: operations["queue"];
         put?: never;
@@ -737,7 +737,7 @@ export interface paths {
         };
         /**
          * Execution history
-         * @description Execution history. Needs the role viewer or higher.
+         * @description Execution history. For every role.
          */
         get: operations["attempts"];
         put?: never;
@@ -757,7 +757,7 @@ export interface paths {
         };
         /**
          * List notifications
-         * @description List notifications. Needs the role viewer or higher.
+         * @description List notifications. For every role.
          */
         get: operations["notifications"];
         put?: never;
@@ -779,7 +779,7 @@ export interface paths {
         put?: never;
         /**
          * Acknowledge all notifications
-         * @description Acknowledge all notifications. Needs the role operator or higher.
+         * @description Acknowledge all notifications. Needs the role operator or admin.
          */
         post: operations["acknowledgeAll"];
         delete?: never;
@@ -799,7 +799,7 @@ export interface paths {
         put?: never;
         /**
          * Acknowledge a notification
-         * @description Acknowledge a notification. Needs the role operator or higher.
+         * @description Acknowledge a notification. Needs the role operator or admin.
          */
         post: operations["acknowledge"];
         delete?: never;
@@ -817,7 +817,7 @@ export interface paths {
         };
         /**
          * Audit log
-         * @description Audit log. Needs the role admin or higher.
+         * @description Audit log. The line of a job whose data the caller may not see has only {"withheld": true} as its details. Needs the role auditor or admin.
          */
         get: operations["audit"];
         put?: never;
@@ -837,13 +837,13 @@ export interface paths {
         };
         /**
          * List users
-         * @description List users. Needs the role admin or higher.
+         * @description List users. Needs the role auditor or admin.
          */
         get: operations["users"];
         put?: never;
         /**
          * Add a user
-         * @description Add a user. Needs the role admin or higher.
+         * @description Add a user. Needs the role admin.
          */
         post: operations["createUser"];
         delete?: never;
@@ -867,7 +867,7 @@ export interface paths {
         head?: never;
         /**
          * Change a user
-         * @description Change a user. Needs the role admin or higher.
+         * @description Change a user. Needs the role admin.
          */
         patch: operations["changeUser"];
         trace?: never;
@@ -881,13 +881,13 @@ export interface paths {
         };
         /**
          * List API tokens
-         * @description List API tokens. Needs the role admin or higher.
+         * @description List API tokens. Needs the role auditor or admin.
          */
         get: operations["apiTokens"];
         put?: never;
         /**
          * Make an API token
-         * @description Make an API token. Needs the role admin or higher.
+         * @description Make an API token. Needs the role admin.
          */
         post: operations["createApiToken"];
         delete?: never;
@@ -908,7 +908,7 @@ export interface paths {
         post?: never;
         /**
          * Withdraw an API token
-         * @description Withdraw an API token. Needs the role admin or higher.
+         * @description Withdraw an API token. Needs the role admin.
          */
         delete: operations["revokeApiToken"];
         options?: never;
@@ -959,7 +959,7 @@ export interface components {
             displayName: string;
             email: string;
             /** @enum {string} */
-            role: "viewer" | "operator" | "admin";
+            role: "viewer" | "auditor" | "operator" | "admin";
             /** @enum {string} */
             language: "en" | "fi";
             /**
@@ -1679,7 +1679,7 @@ export interface components {
             email: string;
             displayName: string;
             /** @enum {string} */
-            role: "viewer" | "operator" | "admin";
+            role: "viewer" | "auditor" | "operator" | "admin";
             /** @enum {string} */
             language: "en" | "fi";
             disabled: boolean;
@@ -1694,7 +1694,7 @@ export interface components {
             email: string;
             displayName: string;
             /** @enum {string} */
-            role: "viewer" | "operator" | "admin";
+            role: "viewer" | "auditor" | "operator" | "admin";
             /** @enum {string} */
             language?: "en" | "fi";
             password: string;
@@ -1703,7 +1703,7 @@ export interface components {
         UserChange: {
             displayName?: string;
             /** @enum {string} */
-            role?: "viewer" | "operator" | "admin";
+            role?: "viewer" | "auditor" | "operator" | "admin";
             /** @enum {string} */
             language?: "en" | "fi";
             disabled?: boolean;
@@ -1715,7 +1715,7 @@ export interface components {
             id: string;
             name: string;
             /** @enum {string} */
-            role: "viewer" | "operator" | "admin";
+            role: "viewer" | "auditor" | "operator" | "admin";
             /**
              * @description Data classification, from the least to the most sensitive.
              * @enum {string}
@@ -1735,7 +1735,7 @@ export interface components {
         NewApiToken: {
             name: string;
             /** @enum {string} */
-            role: "viewer" | "operator" | "admin";
+            role: "viewer" | "auditor" | "operator" | "admin";
             /**
              * @description Data classification, from the least to the most sensitive.
              * @enum {string}
