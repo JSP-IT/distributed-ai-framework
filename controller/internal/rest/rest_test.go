@@ -42,6 +42,32 @@ func TestTheOpenAPIDocumentMatchesTheRoutes(t *testing.T) {
 	}
 }
 
+func TestTheAddressOfAClient(t *testing.T) {
+	for _, c := range []struct {
+		trust  bool
+		header []string
+		want   string
+	}{
+		{false, nil, "192.0.2.1"},
+		{false, []string{"203.0.113.9"}, "192.0.2.1"}, // anyone can send the header
+		{true, nil, "192.0.2.1"},
+		{true, []string{"203.0.113.9"}, "203.0.113.9"},
+		{true, []string{"198.51.100.1, 203.0.113.9"}, "203.0.113.9"}, // the proxy added the last one
+		{true, []string{"198.51.100.1", "10.0.0.1,2001:db8::7"}, "2001:db8::7"},
+		{true, []string{"::ffff:203.0.113.9"}, "203.0.113.9"},
+		{true, []string{"203.0.113.9, not an address"}, "192.0.2.1"},
+		{true, []string{"203.0.113.9,"}, "192.0.2.1"},
+	} {
+		r := httptest.NewRequest("GET", "/", nil) // from 192.0.2.1
+		for _, h := range c.header {
+			r.Header.Add("X-Forwarded-For", h)
+		}
+		if got := (&Server{trustProxy: c.trust}).address(r); got != c.want {
+			t.Errorf("%v %q: %s, want %s", c.trust, c.header, got, c.want)
+		}
+	}
+}
+
 func TestConsoleFiles(t *testing.T) {
 	h := consoleHandler(fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}, "assets/app-1.js": {Data: []byte("1")}, "favicon.svg": {Data: []byte("<svg/>")}, ".gitkeep": {}})
 	for _, c := range []struct {

@@ -11,6 +11,7 @@ Environment variables. Those marked *secret* can also come from a file: `DAF_SEC
 | `DAF_ADMIN_EMAIL`, `DAF_ADMIN_PASSWORD` | | Makes the first administrator when there are no users. The password is a *secret* with at least 12 characters |
 | `DAF_HTTP_ADDR` | `127.0.0.1:8520` | Console and REST API |
 | `DAF_PUBLIC_URL` | `http://localhost:8520` | The console's address for people. With https the session cookie is `Secure` |
+| `DAF_TRUST_PROXY` | `false` | `true` when there is **exactly one** reverse proxy in front of the console: the last address of `X-Forwarded-For` is then the client's, for the audit log and for stopping guesses. The proxy must add that header, and port 8520 must be reachable only through it; otherwise anyone can make up an address |
 | `DAF_HTTP_TLS_CERT`, `DAF_HTTP_TLS_KEY` | | Files, if the controller serves HTTPS itself |
 | `DAF_GRPC_ADDR` | `:8521` | For the agents, mutual TLS |
 | `DAF_GRPC_NAMES` | `localhost,127.0.0.1` | Names and addresses that agents use; they go into the controller's certificate |

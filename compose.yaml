@@ -30,6 +30,7 @@ services:
       DAF_DATABASE_URL: postgres://daf:${DAF_DB_PASSWORD}@db:5432/daf
       DAF_SECRET_KEY: ${DAF_SECRET_KEY:?set it in .env}
       DAF_PUBLIC_URL: ${DAF_PUBLIC_URL:-http://localhost:8520}
+      DAF_TRUST_PROXY: ${DAF_TRUST_PROXY:-false}
       DAF_GRPC_NAMES: ${DAF_GRPC_NAMES:-localhost,127.0.0.1}
       DAF_ADMIN_EMAIL: ${DAF_ADMIN_EMAIL:-}
       DAF_ADMIN_PASSWORD: ${DAF_ADMIN_PASSWORD:-}

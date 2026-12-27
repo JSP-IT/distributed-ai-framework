@@ -594,6 +594,33 @@ func TestSessionsAndPasswords(t *testing.T) {
 	c.admin.get("/api/v1/me", nil) // the ones who are in stay in
 }
 
+func TestGuessingBehindAProxyStopsOnlyTheGuesser(t *testing.T) {
+	t.Parallel()
+	c := newCluster(t, map[string]string{"DAF_TRUST_PROXY": "true"})
+	try := func(from, email, pw string) int {
+		got, _, _ := (&client{c: c}).raw("POST", "/api/v1/auth/login", m{"email": email, "password": pw}, map[string]string{"X-Forwarded-For": from})
+		return got
+	}
+	for i := range 20 {
+		// The guesser makes up another address every time; the proxy adds the real one.
+		if got := try(fmt.Sprintf("10.0.0.%d, 203.0.113.9", i), fmt.Sprintf("nobody%d@example.com", i), "wrong"); got != 401 {
+			t.Fatalf("attempt %d: %d", i, got)
+		}
+	}
+	if got := try("203.0.113.9", adminEmail, password); got != 429 {
+		t.Errorf("the guesser: %d", got)
+	}
+	if got := try("203.0.113.10", adminEmail, password); got != 200 {
+		t.Errorf("somebody else behind the same proxy: %d", got)
+	}
+	if n := c.count(`select count(*) from audit_log where action = 'login.failed' and address = '203.0.113.9'`); n != 20 {
+		t.Errorf("%d lines of the audit log have the guesser's address", n)
+	}
+	if n := c.count(`select count(*) from audit_log where action = 'login' and address = '203.0.113.10'`); n != 1 {
+		t.Errorf("%d lines of the audit log have the other address", n)
+	}
+}
+
 func TestClassifiedDataIsHidden(t *testing.T) {
 	t.Parallel()
 	c := newCluster(t, nil)

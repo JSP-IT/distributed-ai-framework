@@ -13,6 +13,8 @@ All notable changes to this project are documented in this file. The format is b
   after that, so make a backup first.
 - **Shared language and appearance:** when a common start page has made the cookie `workbench_preferences`, the console
   follows it and updates it. Alone nothing changes.
+- `DAF_TRUST_PROXY=true` for a controller behind one reverse proxy: the audit log and the counter of wrong passwords use
+  the client's address and not the proxy's.
 
 ### Changed
 

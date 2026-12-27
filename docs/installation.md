@@ -22,9 +22,10 @@ docker compose up -d
 - Open <http://localhost:8520>, sign in with the first administrator, then remove `DAF_ADMIN_PASSWORD` from `.env`.
 - For agents on other computers set `DAF_GRPC_BIND=0.0.0.0` and put the names or addresses that they use into
   `DAF_GRPC_NAMES`, for example `ai.example.com,192.0.2.10`. Only port **8521** must be reachable for them.
-- For people on other computers put a reverse proxy with HTTPS in front of port **8520** and set `DAF_PUBLIC_URL`. The
-  proxy must not collect the answers of `/api/v1/events` before it sends them on. Do not send port 8521 through a proxy
-  that ends TLS: the agents talk mutual TLS with the controller itself.
+- For people on other computers put a reverse proxy with HTTPS in front of port **8520**, and set `DAF_PUBLIC_URL` and
+  `DAF_TRUST_PROXY=true` ([what it trusts](configuration.md#controller)). The proxy must not collect the answers of
+  `/api/v1/events` before it sends them on. Do not send port 8521 through a proxy that ends TLS: the agents talk mutual
+  TLS with the controller itself.
 
 Without containers: install PostgreSQL 18, make a database, put the settings of [configuration.md](configuration.md) into
 `/etc/daf-controller/controller.env` and use `systemd/daf-controller.service`. An administrator can also be made with

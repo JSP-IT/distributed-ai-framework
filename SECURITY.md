@@ -75,8 +75,9 @@ Security fixes go to the latest release.
 ## Operating it
 
 - Serve the console over HTTPS, with a reverse proxy or `DAF_HTTP_TLS_CERT` and `DAF_HTTP_TLS_KEY`, and set
-  `DAF_PUBLIC_URL` to the https address. Behind a proxy the counter by address sees only the proxy, so limit sign-ins
-  there too.
+  `DAF_PUBLIC_URL` to the https address. Behind one reverse proxy set `DAF_TRUST_PROXY=true`. Without it the audit log
+  has the proxy's address, and twenty wrong passwords from anyone stop signing in for everybody. Never set it when port
+  8520 can be reached past the proxy.
 - Keep `DAF_SECRET_KEY` apart from the backups of the database: without it the nodes have to enroll again, and with both
   someone could make certificates of their own.
 - Remove `DAF_ADMIN_PASSWORD` from the settings after the first start.

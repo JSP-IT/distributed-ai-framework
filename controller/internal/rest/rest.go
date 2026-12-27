@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/JSP-IT/distributed-ai-framework/api"
+	"github.com/JSP-IT/distributed-ai-framework/controller/internal/config"
 	"github.com/JSP-IT/distributed-ai-framework/controller/internal/core"
 	"github.com/JSP-IT/distributed-ai-framework/internal/version"
 	"github.com/JSP-IT/distributed-ai-framework/scheduler"
@@ -52,10 +54,11 @@ const Public = "public"
 
 // Server serves the API and the console.
 type Server struct {
-	e      *core.Engine
-	log    *slog.Logger
-	secure bool
-	Routes []Route
+	e          *core.Engine
+	log        *slog.Logger
+	secure     bool
+	trustProxy bool
+	Routes     []Route
 }
 
 type created struct {
@@ -66,8 +69,8 @@ type created struct {
 type noContent struct{}
 
 // New makes the HTTP handler.
-func New(e *core.Engine, console fs.FS, publicURL string, log *slog.Logger) (*Server, http.Handler) {
-	s := &Server{e: e, log: log, secure: strings.HasPrefix(publicURL, "https://")}
+func New(e *core.Engine, console fs.FS, cfg *config.Config, log *slog.Logger) (*Server, http.Handler) {
+	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy}
 	s.Routes = s.routes()
 	mux := http.NewServeMux()
 	for _, r := range s.Routes {
@@ -105,7 +108,16 @@ func (s *Server) protect(next http.Handler) http.Handler {
 	})
 }
 
-func clientAddress(r *http.Request) string {
+// address is where the request comes from. With one trusted proxy in front it is the last address of X-Forwarded-For,
+// because the proxy adds the one it sees to the end; the ones before it come from the client and can be anything.
+func (s *Server) address(r *http.Request) string {
+	if v := r.Header.Values("X-Forwarded-For"); s.trustProxy && len(v) > 0 {
+		last := v[len(v)-1]
+		last = strings.TrimSpace(last[strings.LastIndex(last, ",")+1:])
+		if a, err := netip.ParseAddr(last); err == nil {
+			return a.Unmap().String()
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
@@ -122,7 +134,7 @@ func (s *Server) principal(r *http.Request) (*core.Principal, error) {
 		if !ok {
 			return nil, refused
 		}
-		p, err = s.e.ByToken(r.Context(), clientAddress(r), token)
+		p, err = s.e.ByToken(r.Context(), s.address(r), token)
 	} else {
 		c, cerr := r.Cookie(cookieName)
 		if cerr != nil {
@@ -131,7 +143,7 @@ func (s *Server) principal(r *http.Request) (*core.Principal, error) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Header.Get(CSRFHeader) == "" {
 			return nil, &core.Problem{Status: 403, Code: "csrf", Message: "the header " + CSRFHeader + " is missing"}
 		}
-		p, err = s.e.BySession(r.Context(), clientAddress(r), c.Value)
+		p, err = s.e.BySession(r.Context(), s.address(r), c.Value)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, refused
@@ -296,11 +308,11 @@ func (s *Server) routes() []Route {
 			if err := r.read(&b); err != nil {
 				return nil, err
 			}
-			token, err := e.Login(r.Context(), clientAddress(r.Request), strings.TrimSpace(b.Email), b.Password)
+			token, err := e.Login(r.Context(), s.address(r.Request), strings.TrimSpace(b.Email), b.Password)
 			if err != nil {
 				return nil, err
 			}
-			p, err := e.BySession(r.Context(), clientAddress(r.Request), token)
+			p, err := e.BySession(r.Context(), s.address(r.Request), token)
 			if err != nil {
 				return nil, err
 			}
