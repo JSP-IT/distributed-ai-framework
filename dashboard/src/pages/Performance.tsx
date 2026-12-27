@@ -30,8 +30,8 @@ export function PerformancePage() {
             </Card>
             <Card><Chart title={t('overview.cpu_chart')} at={at} days={days} max={100} format={percent} series={[{ label: t('metric.cpu'), slot: 1, values: metrics.map((m) => m.cpuPercent) }]} /></Card>
             <Card><Chart title={t('nodes.running_tasks')} at={at} days={days} format={(v) => number(v, 1)} series={[{ label: t('nodes.running_tasks'), slot: 2, values: metrics.map((m) => m.runningTasks) }]} /></Card>
-            <Card>{s.nodes.length ? <Bars title={t('performance.by_node')} items={s.nodes.map((n) => ({ label: n.nodeName, value: n.succeeded }))} format={(n) => number(n)} /> : <Empty>{t('chart.empty')}</Empty>}</Card>
-            <Card title={t('performance.nodes')}>
+            <Card wide>{s.nodes.length ? <Bars title={t('performance.by_node')} items={s.nodes.map((n) => ({ label: n.nodeName, value: n.succeeded }))} format={(n) => number(n)} /> : <Empty>{t('chart.empty')}</Empty>}</Card>
+            <Card title={t('performance.nodes')} wide>
               <Table label={t('performance.nodes')} head={[t('nodes.node'), t('status.succeeded'), t('status.failed'), t('performance.lost'), t('performance.average'), t('performance.busy')]}>
                 {s.nodes.map((n) => (
                   <tr key={n.nodeId}><td><Link to={`/nodes/${n.nodeId}`}>{n.nodeName}</Link></td><td className="num">{number(n.succeeded)}</td><td className="num">{number(n.failed)}</td><td className="num">{number(n.lost)}</td><td className="num">{duration(n.averageMs)}</td><td className="num">{duration(n.busyMs)}</td></tr>

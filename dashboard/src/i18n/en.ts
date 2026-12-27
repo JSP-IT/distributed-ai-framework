@@ -271,6 +271,8 @@ export const en = {
   'new.blocks': 'After an empty line',
   'new.lines': 'On every line',
   'new.files': 'Files',
+  'new.choose_files': 'Choose files',
+  'new.no_files': 'No files chosen',
   'new.files_hint': 'Text, Markdown, HTML, CSV or JSON. Each file is one item.',
   'new.items_json': 'Items (JSON)',
   'new.where': 'Where it may run',

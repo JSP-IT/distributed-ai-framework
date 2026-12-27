@@ -69,6 +69,10 @@ try {
     await page.getByLabel('Texts').fill(Array.from({ length: 18 }, (_, i) => `Text number ${i + 1}. It has two sentences.`).join('\n'));
     await page.getByRole('button', { name: 'On every line' }).click();
     await page.getByText('18 items').waitFor();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByText('Choose files', { exact: true }).click()]);
+    await chooser.setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('A text from a file. It is the last one.') });
+    await page.getByText('notes.txt').waitFor();
+    await page.getByText('19 items').waitFor();
     await page.getByLabel('Settings').fill('{"maxSentences": 1}');
     await page.getByRole('button', { name: 'Submit the job' }).click();
     await page.getByRole('heading', { level: 1, name: 'Browser batch' }).waitFor();
@@ -77,6 +81,7 @@ try {
     for (const n of cluster.names) await page.locator('.hbars').getByText(n).waitFor();
     await page.getByText('Text number 7.', { exact: true }).click();
     await page.getByText('"summary": "Text number 7."').waitFor();
+    await page.getByText('A text from a file.', { exact: true }).waitFor();
   });
 
   await step('a pipeline combines the work of its stages', async () => {

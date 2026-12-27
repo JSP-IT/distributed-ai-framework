@@ -29,6 +29,12 @@ export function layout(count: number, width: number) {
 
 const shown = 24;
 
+/** Shortens a name to what fits in a box; the whole name is in the tooltip and in the label. */
+export function fit(name: string, w: number) {
+  const room = Math.floor((w - 34) / 7.2);
+  return name.length > room ? name.slice(0, room - 1).trimEnd() + '…' : name;
+}
+
 /** Who is connected to the controller now. Every connection starts from the node, over mutual TLS. */
 export function Topology({ nodes }: { nodes: Node[] }) {
   const { t, number, percent } = useI18n();
@@ -60,7 +66,7 @@ export function Topology({ nodes }: { nodes: Node[] }) {
               <title>{n.name}</title>
               <rect width={w} height={box.h} rx={8} />
               <circle cx={16} cy={20} r={5} />
-              <text x={28} y={24} className="strong">{n.name.length > 18 ? n.name.slice(0, 17) + '…' : n.name}</text>
+              <text x={28} y={24} className="strong">{fit(n.name, w)}</text>
               <text x={16} y={45}>
                 {n.connected ? `${t(`node_state.${state}`)} · ${number(n.runningTasks)}/${number(n.limits?.maxConcurrentTasks ?? 0)} · ${percent(n.nodeStatus?.cpuPercent ?? 0)}` : t('node_state.offline')}
               </text>

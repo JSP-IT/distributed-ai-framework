@@ -146,7 +146,14 @@ function BatchForm({ definitions }: { definitions: Definition[] }) {
           <>
             <Field label={t('new.text')} hint={t('new.count', { n: count! })}>{(id) => <textarea id={id} rows={9} value={text} onChange={(e) => setText(e.target.value)} />}</Field>
             <Choice label={t('new.split')} value={by} onChange={setBy} options={[['blocks', t('new.blocks')], ['lines', t('new.lines')]]} />
-            <Field label={t('new.files')} hint={t('new.files_hint')}>{(id) => <input id={id} type="file" multiple accept=".txt,.md,.markdown,.html,.htm,.csv,.json" onChange={(e) => void read(e)} />}</Field>
+            <Field label={t('new.files')} hint={t('new.files_hint')}>{(id) => (
+              // The browser writes its own button in its own language, so the console draws one.
+              <div className="file">
+                <input id={id} type="file" multiple accept=".txt,.md,.markdown,.html,.htm,.csv,.json" onChange={(e) => void read(e)} />
+                <label htmlFor={id} className="button">{t('new.choose_files')}</label>
+                <span>{files.length ? files.map((f) => f.name).join(', ') : t('new.no_files')}</span>
+              </div>
+            )}</Field>
           </>
         ) : <Field label={t('new.items_json')}>{(id) => <textarea id={id} className="code" rows={14} spellCheck={false} value={inputText} onChange={(e) => setItemsJson(e.target.value)} />}</Field>}
       </Card>

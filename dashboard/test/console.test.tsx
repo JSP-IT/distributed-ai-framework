@@ -6,7 +6,7 @@ import { App } from '../src/App.tsx';
 import { linePath, niceMax } from '../src/charts.tsx';
 import { en } from '../src/i18n/en.ts';
 import { fi } from '../src/i18n/fi.ts';
-import { layout } from '../src/topology.tsx';
+import { fit, layout } from '../src/topology.tsx';
 import { textItems } from '../src/pages/NewJob.tsx';
 import { brief, totals } from '../src/pages/Jobs.tsx';
 
@@ -120,4 +120,9 @@ describe('the console', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toBe('{"name":"worker-1","labels":{},"policy":{"maxConcurrentTasks":3}}'));
   });
+});
+
+it('a node name is shortened to fit its box', () => {
+  expect(fit('Toimiston työasema', 176)).toBe('Toimiston työasema');
+  expect(fit('Toimiston työasema', 157)).toBe('Toimiston työase…');
 });
