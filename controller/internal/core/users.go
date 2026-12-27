@@ -323,16 +323,25 @@ func (e *Engine) Login(ctx context.Context, address, email, password string) (to
 	if missing {
 		hash = dummyHash() // the answer takes as long as for an account that exists
 	}
-	if !checkPassword(hash, password) || missing {
+	wrong := func() (string, error) {
 		e.logins.fail(account, ip)
 		e.Audit(ctx, Actor{Name: "anonymous", Address: address}, "login.failed", "", nil)
 		return "", problem(401, "login", "the email address or the password is wrong")
 	}
-	e.logins.clear(account)
+	if !checkPassword(hash, password) || missing {
+		return wrong()
+	}
 	token, th := randomToken()
-	if _, err := e.db.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3)`, th, id, sessionLength); err != nil {
+	// The check takes a while. A password that has been changed or removed meanwhile does not start a session any more.
+	tag, err := e.db.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at)
+		select $1, id, now() + $3 from users where id = $2 and password_hash = $4 and not disabled for share`, th, id, sessionLength, hash)
+	if err != nil {
 		return "", err
 	}
+	if tag.RowsAffected() == 0 {
+		return wrong()
+	}
+	e.logins.clear(account)
 	if _, err := e.db.Exec(ctx, `update users set last_login_at = now() where id = $1`, id); err != nil {
 		return "", err
 	}

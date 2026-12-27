@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -409,6 +410,114 @@ func TestWhoIsNotLetIn(t *testing.T) {
 		if code, to, _ := c.browser(i).signOn("?next=" + url.QueryEscape(next)); code != 302 || to != want {
 			t.Errorf("next=%s leads to %q (%d)", next, to, code)
 		}
+	}
+}
+
+// Somebody with an account here takes the address of a person who has not been here yet, and waits for that person's role.
+func TestNobodyGetsTheAccountOfAnotherThroughAnAddress(t *testing.T) {
+	t.Parallel()
+	i := newIssuer(t)
+	c := newCluster(t, i.env(nil))
+	mallory := c.user("viewer")
+	refused := func(email string) {
+		t.Helper()
+		(&client{c: c}).do("POST", "/api/v1/auth/login", m{"email": email, "password": password}, 401, nil)
+	}
+	enter := func(want string) *browser {
+		t.Helper()
+		b := c.browser(i)
+		if code, _, body := b.signOn(""); code != 302 || b.me().Role != want {
+			t.Fatalf("%d %s %+v", code, body, b.me())
+		}
+		return b
+	}
+	i.person("mallory", "viewer@example.com", "viewer")
+	enter("viewer")
+	mallory.get("/api/v1/me", nil) // an account that an administrator made keeps its password and its session when it is linked
+	id := c.account("viewer@example.com").ID
+
+	// An address that is not verified is not taken, whether it is free or not. The sign-in works, and the rest is updated.
+	for _, email := range []string{"boss@example.com", adminEmail} {
+		maps.Copy(i.person("mallory", email, "viewer"), m{"email_verified": false, "name": "Mallory at " + email})
+		if me := enter("viewer").me(); me.ID != id || me.Email != "viewer@example.com" || me.DisplayName != "Mallory at "+email {
+			t.Errorf("%+v", me)
+		}
+	}
+	if n := c.count(`select count(*) from audit_log where actor = 'user:boss@example.com'`); n != 0 {
+		t.Error("the audit log has the name of somebody else")
+	}
+	i.person("boss", "boss@example.com", "admin")
+	if me := enter("admin").me(); me.ID == id || me.Email != "boss@example.com" {
+		t.Errorf("the person has an account of their own: %+v", me)
+	}
+	refused("boss@example.com")
+	if u := c.account("viewer@example.com"); u.ID != id || u.Role != "viewer" {
+		t.Errorf("%+v", u)
+	}
+
+	// A verified address is taken.
+	i.person("mallory", "mallory@example.com", "viewer")
+	old := enter("viewer")
+	if u := c.account("mallory@example.com"); u.ID != id {
+		t.Errorf("%+v", u)
+	}
+	c.login("mallory@example.com", password)
+
+	// Another subject with the verified address of an account can be another person: nothing of the earlier one stays, and
+	// the role is the same here, so that it is not what ends the sessions.
+	i.person("another", "mallory@example.com", "viewer")
+	if me := enter("viewer").me(); me.ID != id {
+		t.Errorf("%+v", me)
+	}
+	if old.me().Role != "" {
+		t.Error("the earlier session from single sign-on goes on")
+	}
+	mallory.do("GET", "/api/v1/me", nil, 401, nil)
+	refused("mallory@example.com")
+	if n := c.count(`select count(*) from sessions s join users u on u.id = s.user_id where u.email = 'mallory@example.com'`); n != 1 {
+		t.Errorf("%d sessions", n)
+	}
+
+	// Also an account that began with an address that was not verified goes to the person who has it.
+	i.person("mallory", "new@example.com", "viewer")["email_verified"] = false
+	squatter := enter("viewer")
+	i.person("new", "new@example.com", "admin")
+	enter("admin")
+	if squatter.me().Role != "" {
+		t.Error("the one who took the address first is still in")
+	}
+	i.person("mallory", "new@example.com", "viewer")["email_verified"] = false
+	if code, _, body := c.browser(i).signOn(""); code != 403 || !strings.Contains(body, "email_taken") {
+		t.Errorf("%d %s", code, body)
+	}
+}
+
+// Checking a password takes a while, and the password can be removed meanwhile.
+func TestAPasswordThatIsRemovedDuringTheSignIn(t *testing.T) {
+	t.Parallel()
+	c := newCluster(t, nil)
+	c.user("viewer")
+	tx, err := c.db().Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.Background()) }()
+	if _, err := tx.Exec(t.Context(), `update users set password_hash = '' where email = 'viewer@example.com'`); err != nil {
+		t.Fatal(err)
+	}
+	status := make(chan int, 1)
+	go func() {
+		code, _, _ := (&client{c: c}).raw("POST", "/api/v1/auth/login", m{"email": "viewer@example.com", "password": password}, nil)
+		status <- code
+	}()
+	wait(t, 10*time.Second, "the sign-in to wait for the change", func() bool {
+		return c.count(`select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query like 'insert into sessions%'`) == 1
+	})
+	if err := tx.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if code := <-status; code != 401 {
+		t.Errorf("%d", code)
 	}
 }
 

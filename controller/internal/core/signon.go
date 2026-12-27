@@ -26,9 +26,10 @@ func roleOf(names []string) (role string) {
 	return role
 }
 
-// SignOn starts a session for a person whom the provider of single sign-on has recognised. The name, the email address and
-// the role come from the provider every time; a closed account stays closed. A chosen language is saved, and a suggested one
-// is only for a new account.
+// SignOn starts a session for a person whom the provider of single sign-on has recognised. The name and the role come
+// from the provider every time, and the email address when the provider has verified it: with an address of somebody else in
+// the account, that person would later be linked to it. A closed account stays closed. A chosen language is saved, and a
+// suggested one is only for a new account.
 func (e *Engine) SignOn(ctx context.Context, address string, who *signin.Person, chosen, suggested string) (token string, err error) {
 	role := roleOf(who.Roles)
 	if role == "" {
@@ -47,11 +48,11 @@ func (e *Engine) SignOn(ctx context.Context, address string, who *signin.Person,
 	ended := false
 	sign := func(tx pgx.Tx) error {
 		var u struct {
-			id, email, role string
-			disabled        bool
+			id, email, role, subject string
+			disabled                 bool
 		}
 		read := func(where, value string) error {
-			return tx.QueryRow(ctx, `select id, email, role, disabled from users where `+where+` for update`, value).Scan(&u.id, &u.email, &u.role, &u.disabled)
+			return tx.QueryRow(ctx, `select id, email, role, coalesce(oidc_subject, ''), disabled from users where `+where+` for update`, value).Scan(&u.id, &u.email, &u.role, &u.subject, &u.disabled)
 		}
 		actor := Actor{Name: "user:" + who.Email, Address: address}
 		found := read(`oidc_subject = $1`, who.Subject)
@@ -61,7 +62,7 @@ func (e *Engine) SignOn(ctx context.Context, address string, who *signin.Person,
 					return problem(403, "email_taken", "the email address belongs to an account here, and the sign-in service has not verified it")
 				}
 				if !u.disabled {
-					if err := audit(ctx, tx, actor, "user.link", u.id, nil); err != nil {
+					if err := audit(ctx, tx, actor, "user.link", u.id, map[string]any{"anotherSubject": u.subject != ""}); err != nil {
 						return err
 					}
 				}
@@ -81,18 +82,26 @@ func (e *Engine) SignOn(ctx context.Context, address string, who *signin.Person,
 		case u.disabled:
 			return problem(403, "disabled", "this account has been closed")
 		default:
-			if _, err := tx.Exec(ctx, `update users set email = $2, display_name = $3, role = $4, language = coalesce(nullif($5, ''), language), oidc_subject = $6, last_login_at = now() where id = $1`,
-				u.id, who.Email, name, role, chosen, who.Subject); isUnique(err) {
+			email := u.email
+			if who.EmailVerified {
+				email = who.Email
+			}
+			actor.Name = "user:" + email
+			// Another subject can be another person, who must not share the account with the earlier one.
+			another := u.subject != "" && u.subject != who.Subject
+			if _, err := tx.Exec(ctx, `update users set email = $2, display_name = $3, role = $4, language = coalesce(nullif($5, ''), language), oidc_subject = $6,
+				password_hash = case when $7 then '' else password_hash end, last_login_at = now() where id = $1`,
+				u.id, email, name, role, chosen, who.Subject, another); isUnique(err) {
 				return problem(403, "email_taken", "the email address belongs to another account here")
 			} else if err != nil {
 				return err
 			}
-			if u.role != role || u.email != who.Email {
+			if u.role != role || u.email != email {
 				if err := audit(ctx, tx, actor, "user.change", u.id, map[string]any{"role": role, "emailBefore": u.email, "singleSignOn": true}); err != nil {
 					return err
 				}
 			}
-			if u.role != role { // as when an administrator changes it here
+			if u.role != role || another { // a role as when an administrator changes it here
 				tag, err := tx.Exec(ctx, `delete from sessions where user_id = $1`, u.id)
 				if err != nil {
 					return err

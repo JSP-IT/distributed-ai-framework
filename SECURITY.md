@@ -39,9 +39,10 @@ Security fixes go to the latest release.
   cookie, which is `Secure` when `DAF_PUBLIC_URL` begins with https. A changed role or password ends them.
 - **Single sign-on** (optional, [how it works](docs/single-sign-on.md)): authorization code with PKCE, `state` and
   `nonce`; the signature, issuer, audience and time of every token are checked with `go-oidc`. An existing account is
-  linked only through a verified email address. The ID token is stored encrypted, for signing out, and the access token
-  is not kept. The provider can end sessions here, and only with a token that it has signed. A role that changes at the
-  provider is in use after the next sign-in, at the latest in 12 hours.
+  linked only through a verified email address, and a linked account takes a new address only when it is verified. If the
+  account was linked to another identity before, its sessions end and its password is removed. The ID token is stored
+  encrypted, for signing out, and the access token is not kept. The provider can end sessions here, and only with a token
+  that it has signed. A role that changes at the provider is in use after the next sign-in, at the latest in 12 hours.
 - **Programs:** API tokens with a role, a highest data classification and, if wanted, an end date. The database has only
   the hashes of tokens and sessions.
 - **Authorization:** four roles, checked for every operation ([who may do what](docs/api.md#access)). An auditor reads the

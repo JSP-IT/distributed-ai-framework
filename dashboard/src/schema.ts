@@ -1767,7 +1767,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastLoginAt: string | null;
-            /** @description The sign-in service decides the name, the email address and the role at every sign-in */
+            /** @description The sign-in service decides the name and the role at every sign-in, and the email address when it has verified it */
             singleSignOn: boolean;
         };
         /** @description A person to add. */

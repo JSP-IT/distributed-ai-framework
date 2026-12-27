@@ -46,9 +46,12 @@ AUTH_LOCAL_LOGIN=false          # optional, after single sign-on works
   the last one in the order viewer, auditor, operator, admin counts, and unknown names are ignored. Someone without a
   role is not let in.
 - **People:** the first sign-in makes an account. If the email address belongs to an account here, that account is used,
-  but only when the provider says that the address has been verified. The name, the address and the role are updated at
-  every sign-in, so a role that you change in the console lasts only until the next one. A new role from the provider
-  also takes effect at the next sign-in. An account that you close in the console stays closed.
+  but only when the provider says that the address has been verified. The name and the role are updated at every sign-in,
+  so a role that you change in the console lasts only until the next one. A new role from the provider also takes effect
+  at the next sign-in. An account that you close in the console stays closed.
+- **Email address:** a new address is taken into use only when the provider has verified it; until then the account keeps
+  the earlier one. When someone with a new identity at the provider gets an account that was already linked, for example
+  a person who was made there again, the account's earlier sessions end and its password is removed.
 - **Session:** 12 hours, as with a password. Closing an account at the provider does not end a session that is open
   here: end the person's sessions there too, or close the account in the console.
 - **Both ways in use:** an account that had a password before single sign-on keeps it. Closing the person's account at
