@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - not released yet
+
+First version: distributed tasks over the computers that you already have.
+
+### Added
+
+- **Controller** with a durable job queue in PostgreSQL: priorities, leases, limited retries, time limits, cancellation,
+  idempotent submitting and results, and recovery of the work of lost nodes.
+- **Node agent** for Linux (x64, ARM64), macOS (Intel, Apple silicon) and Windows x64: the owner's consent and limits,
+  pause and emergency stop on the computer itself, tasks in processes of their own.
+- **Enrollment** with a one-time token, a key that stays on the node and an administrator's approval; mutual TLS with
+  renewal and revocation.
+- **Scheduler** that follows capabilities, models, memory, graphics, labels, data classification and load, and explains
+  why a task waits.
+- **Ten workloads:** summaries, translation, classification, information extraction, structured output, batch prompts,
+  embeddings, preparation for retrieval, document processing and combining of results. Definitions are signed.
+- **Pipelines** in which specialized workers use each other's results.
+- **AI runtimes:** Ollama, llama.cpp, OpenAI-compatible servers, an example adapter for models in Python, and a mock.
+- **Console** in English and Finnish, light and dark, also on a phone; REST API with an OpenAPI contract; `dafctl`; a Go
+  client; metrics for Prometheus.
+- **Roles, API tokens, data classification and an audit log.**
+- **Demo** with three workers in Docker, a benchmark, and examples for systemd, launchd, Windows, Raspberry Pi and
+  Handlet.
+- **Experimental interface** for dividing one model between computers, without an implementation.
+
+[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/commits/main
+[0.1.0]: https://github.com/JSP-IT/distributed-ai-framework/releases/tag/v0.1.0
