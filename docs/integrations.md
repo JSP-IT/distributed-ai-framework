@@ -18,6 +18,19 @@ these has been tested together, unless it says so.
 | Prometheus | `GET /metrics` with a `viewer` token | Ready |
 | Other orchestrators (Airflow, Temporal, n8n…) | The REST API, as below | Ready |
 
+## Together with other applications
+
+Some applications under one parent domain, such as `daf.example.com` and `rag.example.com`, can share the language and the
+appearance. A common start page makes the cookie `workbench_preferences` for the parent domain, with a value such as
+`language=fi&theme=dark&domain=example.com`. Then:
+
+- the console uses these when it opens and when you return to its window, before its own earlier choice, and saves the
+  language for the signed-in person too;
+- a change in the console goes to the cookie, and so to the other applications.
+
+The console never makes the cookie, and ignores one whose `domain` is not its own address or a parent of it. Without it
+everything works as before. The cookie has nothing secret, and it has no effect on who may do what.
+
 ## A pattern for orchestrators
 
 1. Make an `operator` token with the lowest classification that is enough.

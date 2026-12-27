@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { call, useAct, useList, type ApiToken, type User } from '../api.ts';
 import { useMe } from '../App.tsx';
 import { useI18n, type Language } from '../i18n/index.tsx';
-import { applyTheme, savedTheme, type Theme } from '../theme.ts';
+import { chooseTheme, useTheme } from '../theme.ts';
 import { Card, Choice, ConfirmButton, Facts, Failure, Field, Loaded, Page, Secret, Table } from '../ui.tsx';
 import { classes } from './Nodes.tsx';
 
@@ -92,14 +92,14 @@ export function AccessPage() {
 export function ProfilePage() {
   const { t, code, lang, setLang } = useI18n();
   const { me } = useMe();
-  const [theme, setTheme] = useState<Theme>(savedTheme);
+  const theme = useTheme();
   const save = useAct((l: Language) => call('PATCH', '/me', { language: l }));
   return (
     <Page title={t('nav.profile')}>
       <Card>
         <Facts items={[[t('common.name'), me.displayName], [t('login.email'), me.email], [t('access.role'), `${code('role', me.role)} – ${t(`access.${me.role}`)}`], [t('limit.maxClassification'), code('class', me.maxClassification)]]} />
         <div className="field"><span>{t('profile.language')}</span><Choice label={t('profile.language')} value={lang} onChange={(l) => { setLang(l); save.mutate(l); }} options={[['en', 'English'], ['fi', 'Suomi']]} /></div>
-        <div className="field"><span>{t('profile.theme')}</span><Choice label={t('profile.theme')} value={theme} onChange={(x) => { applyTheme(x); setTheme(x); }} options={[['system', t('profile.system')], ['light', t('profile.light')], ['dark', t('profile.dark')]]} /></div>
+        <div className="field"><span>{t('profile.theme')}</span><Choice label={t('profile.theme')} value={theme} onChange={chooseTheme} options={[['system', t('profile.system')], ['light', t('profile.light')], ['dark', t('profile.dark')]]} /></div>
         <Failure error={save.error} />
       </Card>
     </Page>

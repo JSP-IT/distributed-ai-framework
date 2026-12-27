@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useState } from 'react';
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, call, useGet, useLive, type Me, type Overview } from './api.ts';
 import { I18nProvider, useI18n } from './i18n/index.tsx';
 import type { Key } from './i18n/en.ts';
+import { onReturn, shared } from './preferences.ts';
+import { applyTheme } from './theme.ts';
 import { Failure } from './ui.tsx';
 import { Login } from './pages/Login.tsx';
 import { OverviewPage } from './pages/Overview.tsx';
@@ -40,11 +42,31 @@ export function App() {
 
 function Gate() {
   const me = useGet<Me>('/me', 60_000);
-  const { t, setLang } = useI18n();
+  const { t, lang, followLang } = useI18n();
+  const client = useQueryClient();
+  const person = me.data?.id;
   const language = me.data?.language;
   useEffect(() => {
-    if (language === 'fi' || language === 'en') setLang(language);
-  }, [language, setLang]);
+    if (!shared().language && (language === 'fi' || language === 'en')) followLang(language);
+  }, [language, followLang]);
+  // A language that was chosen in another application is saved for the person too, once after signing in and once when it
+  // changes, so that two browsers with different choices do not keep correcting each other.
+  const [changes, setChanges] = useState(0);
+  const save = useEffectEvent(() => {
+    const chosen = shared().language;
+    if (person && chosen && chosen !== language)
+      call('PATCH', '/me', { language: chosen }).then(() => client.invalidateQueries({ queryKey: ['me'] }), () => {}); // the next sign-in tries again
+  });
+  useEffect(() => save(), [person, changes]);
+  const follow = useEffectEvent(() => {
+    const { language: chosen, theme } = shared();
+    if (theme) applyTheme(theme);
+    if (chosen && chosen !== lang) {
+      followLang(chosen);
+      setChanges(changes + 1);
+    }
+  });
+  useEffect(() => onReturn(() => follow()), []);
   if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
   if (!me.data) return <main className="login">{me.error ? <Failure error={me.error} /> : <p role="status">{t('common.loading')}</p>}</main>;
   return (
