@@ -1,0 +1,58 @@
+{
+  "name": "Handle incoming messages",
+  "mode": "pipeline",
+  "stages": [
+    {
+      "name": "extract",
+      "workload": "information.extract",
+      "input": { "text": "$item.text" },
+      "params": {
+        "fields": [
+          { "name": "customer", "description": "Customer", "required": true },
+          { "name": "product", "description": "Product" }
+        ]
+      }
+    },
+    {
+      "name": "classify",
+      "workload": "document.classify",
+      "input": { "text": "$item.text" },
+      "params": {
+        "labels": [
+          { "name": "order", "description": "order wants to buy delivery" },
+          { "name": "complaint", "description": "complaint broken late refund" },
+          { "name": "question", "description": "question how when where" }
+        ]
+      }
+    },
+    {
+      "name": "summarize",
+      "workload": "text.summarize",
+      "input": { "text": "$item.text" },
+      "params": { "maxSentences": 1 }
+    },
+    {
+      "name": "report",
+      "workload": "results.combine",
+      "scope": "job",
+      "dependsOn": ["extract", "classify", "summarize"],
+      "allowFailedDependencies": true,
+      "input": {
+        "items": {
+          "$each": {
+            "id": "$itemId",
+            "fields": "$stages.extract.fields",
+            "label": "$stages.classify.label",
+            "summary": "$stages.summarize.summary"
+          }
+        }
+      },
+      "params": { "requiredFields": ["fields", "label", "summary"], "groupBy": "label" }
+    }
+  ],
+  "items": [
+    { "id": "m1", "input": { "text": "Customer: Example Oy\nProduct: desk lamp\nWe want to order ten lamps. Delivery to the office, please." } },
+    { "id": "m2", "input": { "text": "Customer: Sample Ltd\nProduct: chair\nThis is a complaint. The chair arrived broken and we want a refund." } },
+    { "id": "m3", "input": { "text": "Customer: Test AB\nProduct: table\nWe have a question. When is the table back in stock?" } }
+  ]
+}

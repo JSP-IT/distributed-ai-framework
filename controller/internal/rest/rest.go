@@ -621,7 +621,11 @@ func (s *Server) events(r *request) (any, error) {
 				return nil, nil
 			}
 		case <-sub.Ready:
-			raw, _ := json.Marshal(map[string]any{"topics": sub.Take()})
+			topics := sub.Take()
+			if len(topics) == 0 {
+				continue // the event before this one had them already
+			}
+			raw, _ := json.Marshal(map[string]any{"topics": topics})
 			if !write("event: change\ndata: %s\n\n", raw) {
 				return nil, nil
 			}

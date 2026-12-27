@@ -1,0 +1,21 @@
+{
+  "name": "Handbook for retrieval",
+  "workload": "rag.prepare",
+  "params": { "chunkSize": 200, "overlap": 40, "embed": true },
+  "items": [
+    {
+      "id": "travel",
+      "input": {
+        "source": "handbook/travel.md",
+        "text": "Travel is booked by the office. Tell the dates and the purpose at least a week before. Trains are preferred for journeys within the country.\n\nReceipts are sent within two weeks after the journey. Kilometres driven with an own car are paid when they were agreed before."
+      }
+    },
+    {
+      "id": "equipment",
+      "input": {
+        "source": "handbook/equipment.md",
+        "text": "Every computer has an owner who takes care of its updates. A lost device is reported on the same day.\n\nOld equipment is returned to the office, where its storage is erased before it is recycled."
+      }
+    }
+  ]
+}

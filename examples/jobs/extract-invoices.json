@@ -1,0 +1,18 @@
+{
+  "name": "Fields of the invoices",
+  "workload": "information.extract",
+  "classification": "confidential",
+  "priority": 7,
+  "params": {
+    "fields": [
+      { "name": "invoice_number", "description": "Invoice number", "required": true },
+      { "name": "total", "description": "Total", "type": "number", "required": true },
+      { "name": "due_date", "description": "Due date", "type": "date" }
+    ]
+  },
+  "items": [
+    { "id": "1024", "input": { "text": "Invoice number: 1024\nTotal: 240.50\nDue date: 2027-01-15" } },
+    { "id": "1025", "input": { "text": "Invoice number: 1025\nTotal: 99.00\nDue date: 2027-01-31" } },
+    { "id": "1026", "input": { "text": "Invoice number: 1026\nTotal: 1200.00\nDue date: 2027-02-15" } }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Embeddings of product texts",
+  "workload": "embedding.generate",
+  "params": { "batchSize": 16 },
+  "items": [
+    { "id": "lamp", "input": { "texts": ["Desk lamp with a warm light", "Reading lamp for the bedside"] } },
+    { "id": "chair", "input": { "texts": ["Office chair with a high back", "Folding chair for events"] } }
+  ]
+}
