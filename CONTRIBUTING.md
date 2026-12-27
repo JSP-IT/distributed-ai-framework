@@ -33,6 +33,7 @@ npm ci
 npm run contract                                  # fails when src/schema.ts is behind api/openapi.json
 npm run lint && npm run typecheck && npm test && npm run build && npm run licenses && npm audit
 npm run e2e                                       # the console in Google Chrome, with three workers in Docker
+npm run e2e:keycloak                              # single sign-on with a real Keycloak; needs 1 GB of memory
 npm run screenshots                               # after visible changes; look at every picture
 npm run dev                                       # the console alone, against a controller on port 8520
 ```

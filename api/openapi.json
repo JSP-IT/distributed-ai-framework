@@ -236,6 +236,9 @@
           "401": {
             "$ref": "#/components/responses/E401"
           },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
           "413": {
             "$ref": "#/components/responses/E413"
           },
@@ -256,8 +259,18 @@
         ],
         "summary": "Sign out",
         "x-role": "viewer",
-        "description": "Sign out. For every role.",
+        "description": "Sign out. A session that came from single sign-on gives the address where it ends at the sign-in service too. For every role.",
         "responses": {
+          "200": {
+            "description": "Signed out here. The browser goes to location to sign out from the sign-in service too",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            }
+          },
           "204": {
             "description": "Done"
           },
@@ -266,6 +279,270 @@
           },
           "403": {
             "$ref": "#/components/responses/E403"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/methods": {
+      "get": {
+        "operationId": "signInMethods",
+        "tags": [
+          "Session"
+        ],
+        "summary": "How people sign in here",
+        "security": [],
+        "description": "Whether people sign in with a password, with single sign-on or with both. The console uses the rest to decide what its sign-in page shows.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oidc/login": {
+      "get": {
+        "operationId": "startSingleSignOn",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Start single sign-on",
+        "security": [],
+        "description": "For browsers. Leads to the sign-in service and from there to the page next. It works also for someone who has already signed in.",
+        "parameters": [
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "description": "A page of this console, beginning with one slash; anything else is the first page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "The language that the person has chosen elsewhere; it is saved for the person. Other values than en and fi are ignored",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ui_locales",
+            "in": "query",
+            "required": false,
+            "description": "The language of the sign-in page, when the person has not chosen one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "auto",
+            "in": "query",
+            "required": false,
+            "description": "1 when a page leads here by itself; it does not do so again for a minute",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the next page",
+            "headers": {
+              "Location": {
+                "description": "Where to go",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "description": "The sign-in service does not answer; the console tells so",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oidc/callback": {
+      "get": {
+        "operationId": "finishSingleSignOn",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Finish single sign-on",
+        "security": [],
+        "description": "The sign-in service sends the browser here. Starts a session, or shows in the console why not.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "From the start of the sign-in",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "From the sign-in service",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "description": "From the sign-in service, when it refused",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "To the next page",
+            "headers": {
+              "Location": {
+                "description": "Where to go",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The sign-in took too long, was not started in this browser or was refused",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The person has no role here, the account is closed, or the email address does not fit",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "description": "The sign-in service does not answer",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/oidc/backchannel-logout": {
+      "post": {
+        "operationId": "signedOutElsewhere",
+        "tags": [
+          "Session"
+        ],
+        "summary": "A session has ended at the sign-in service",
+        "security": [],
+        "description": "OpenID Connect Back-Channel Logout 1.0, for the sign-in service. The signature of the token is the authorization. Ends the sessions that came from that session.",
+        "requestBody": {
+          "description": "The signed logout token.",
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "logout_token": {
+                    "type": "string",
+                    "description": "The name comes from the standard",
+                    "x-lint-ignore": "camel-case-properties"
+                  }
+                },
+                "required": [
+                  "logout_token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done, also when there was no such session"
+          },
+          "400": {
+            "description": "The token is missing or not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutRefused"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "503": {
+            "description": "The keys of the sign-in service cannot be fetched",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignOutRefused"
+                }
+              }
+            }
           }
         }
       }
@@ -5408,6 +5685,10 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "singleSignOn": {
+            "type": "boolean",
+            "description": "The sign-in service decides the name and the role at every sign-in, and the email address when it has verified it"
           }
         },
         "required": [
@@ -5418,7 +5699,8 @@
           "language",
           "disabled",
           "createdAt",
-          "lastLoginAt"
+          "lastLoginAt",
+          "singleSignOn"
         ],
         "additionalProperties": false
       },
@@ -5606,6 +5888,70 @@
         "required": [
           "name",
           "role"
+        ],
+        "additionalProperties": false
+      },
+      "SignInMethods": {
+        "type": "object",
+        "description": "How people sign in.",
+        "properties": {
+          "password": {
+            "type": "boolean",
+            "description": "With an email address and a password"
+          },
+          "singleSignOn": {
+            "type": "boolean",
+            "description": "At /auth/oidc/login"
+          },
+          "providerName": {
+            "type": "string",
+            "description": "Name of the sign-in service for the button; can be empty"
+          },
+          "signedOut": {
+            "type": "boolean",
+            "description": "This browser has just signed out"
+          },
+          "redirect": {
+            "type": "boolean",
+            "description": "The console leads straight to single sign-on"
+          }
+        },
+        "required": [
+          "password",
+          "singleSignOn",
+          "providerName",
+          "signedOut",
+          "redirect"
+        ],
+        "additionalProperties": false
+      },
+      "SignedOut": {
+        "type": "object",
+        "description": "Where to go after signing out.",
+        "properties": {
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "location"
+        ],
+        "additionalProperties": false
+      },
+      "SignOutRefused": {
+        "type": "object",
+        "description": "Why the token was not taken.",
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "unavailable"
+            ]
+          }
+        },
+        "required": [
+          "error"
         ],
         "additionalProperties": false
       }

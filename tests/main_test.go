@@ -223,6 +223,27 @@ type client struct {
 	token  string
 }
 
+// follows checks an answer against the OpenAPI document.
+func (c *cluster) follows(req *http.Request, res *http.Response, raw []byte) {
+	c.t.Helper()
+	route, params, err := c.router.FindRoute(req)
+	if err != nil {
+		c.t.Fatalf("%s %s is not in the OpenAPI document: %v", req.Method, req.URL.Path, err)
+	}
+	in := &openapi3filter.ResponseValidationInput{
+		RequestValidationInput: &openapi3filter.RequestValidationInput{Request: req, PathParams: params, Route: route},
+		Status:                 res.StatusCode, Header: res.Header, Options: &openapi3filter.Options{IncludeResponseStatus: true, MultiError: true},
+	}
+	if ct := res.Header.Get("Content-Type"); strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "application/problem+json") {
+		in.SetBodyBytes(raw)
+	} else {
+		in.Options.ExcludeResponseBody = true
+	}
+	if err := openapi3filter.ValidateResponse(c.t.Context(), in); err != nil {
+		c.t.Errorf("%s %s: %d does not follow the OpenAPI document: %v", req.Method, req.URL.Path, res.StatusCode, err)
+	}
+}
+
 // raw sends a request and checks the answer against the OpenAPI document.
 func (k *client) raw(method, path string, body any, header map[string]string) (int, http.Header, []byte) {
 	k.c.t.Helper()
@@ -268,22 +289,7 @@ func (k *client) raw(method, path string, body any, header map[string]string) (i
 	if err != nil {
 		k.c.t.Fatal(err)
 	}
-	route, params, err := k.c.router.FindRoute(req)
-	if err != nil {
-		k.c.t.Fatalf("%s %s is not in the OpenAPI document: %v", method, path, err)
-	}
-	in := &openapi3filter.ResponseValidationInput{
-		RequestValidationInput: &openapi3filter.RequestValidationInput{Request: req, PathParams: params, Route: route},
-		Status:                 res.StatusCode, Header: res.Header, Options: &openapi3filter.Options{IncludeResponseStatus: true, MultiError: true},
-	}
-	if ct := res.Header.Get("Content-Type"); strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "application/problem+json") {
-		in.SetBodyBytes(raw)
-	} else {
-		in.Options.ExcludeResponseBody = true
-	}
-	if err := openapi3filter.ValidateResponse(k.c.t.Context(), in); err != nil {
-		k.c.t.Errorf("%s %s: %d does not follow the OpenAPI document: %v", method, path, res.StatusCode, err)
-	}
+	k.c.follows(req, res, raw)
 	return res.StatusCode, res.Header, raw
 }
 

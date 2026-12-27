@@ -8,6 +8,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- **Single sign-on** with Keycloak or another OpenID Connect provider
+  ([docs/single-sign-on.md](docs/single-sign-on.md)): roles from the provider, sign-out in both directions, and
+  optionally no passwords here at all. Off by default.
 - **Role `auditor`**, for people and API tokens: reads what a viewer does, and also the audit log, the users and the API
   tokens without their secrets. It changes nothing. The first start updates the database; version 0.1.0 does not open it
   after that, so make a backup first.
@@ -20,6 +23,9 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- `POST /api/v1/auth/logout` answers 200 with a `location` for a session that came from single sign-on; the browser goes
+  there to end it at the provider too. For other sessions it is 204 as before. A user has the new field `singleSignOn`.
+- An open page notices at once when its session ends, for example because an administrator has changed the role.
 - In the audit log, the name and the classification of a job whose data the reader may not see are left out. This concerns
   also an `admin` token whose highest classification is below the job's.
 - The Finnish names of the roles are now Lukija, Auditoija, Käyttäjä and Ylläpitäjä.

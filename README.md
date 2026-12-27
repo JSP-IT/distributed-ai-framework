@@ -29,7 +29,7 @@ The console is in English and Finnish (*Hajautettu tekoäly*), in light and dark
 - **Lets owners decide.** Processor, memory, graphics, hours, battery, heat, network, data classification: the limits on
   the computer itself always win. The owner can pause or stop everything there, also without a connection.
 - **Trusts carefully.** Mutual TLS, a one-time token plus an administrator's approval for each computer, signed workload
-  definitions, roles and an audit log.
+  definitions, roles, optional single sign-on and an audit log.
 - **Shows what happens.** Live state, network map, queue with the reason why each task waits, history and performance.
 
 ### What it is not
@@ -106,6 +106,7 @@ how to measure yours](benchmarks/README.md).
 | [Installation](docs/installation.md) | Controller and agents: install, update, remove |
 | [Raspberry Pi and Handlet](docs/raspberry-pi.md) | Light workers, battery, headless use |
 | [Configuration](docs/configuration.md) | All settings of the controller and the agent |
+| [Single sign-on](docs/single-sign-on.md) | Keycloak or another OpenID Connect provider |
 | [Jobs and pipelines](docs/jobs.md) | Workloads, references between stages, retries |
 | [AI runtimes](docs/ai-runtimes.md) | Ollama, llama.cpp, others, your own Python model |
 | [REST API](docs/api.md) | For other programs; the contract is [api/openapi.json](api/openapi.json) |

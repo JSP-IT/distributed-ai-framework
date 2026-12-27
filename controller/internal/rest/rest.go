@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/netip"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/JSP-IT/distributed-ai-framework/api"
 	"github.com/JSP-IT/distributed-ai-framework/controller/internal/config"
 	"github.com/JSP-IT/distributed-ai-framework/controller/internal/core"
+	"github.com/JSP-IT/distributed-ai-framework/controller/internal/signin"
 	"github.com/JSP-IT/distributed-ai-framework/internal/version"
 	"github.com/JSP-IT/distributed-ai-framework/scheduler"
 	"github.com/JSP-IT/distributed-ai-framework/workloads"
@@ -29,6 +31,7 @@ import (
 
 const (
 	cookieName = "daf_session"
+	sessionAge = 12 * 3600
 	smallBody  = 1 << 20
 	jobBody    = 64 << 20
 	// CSRFHeader must come with every change that uses the session cookie. Other sites cannot send it.
@@ -58,6 +61,11 @@ type Server struct {
 	log        *slog.Logger
 	secure     bool
 	trustProxy bool
+	public     string
+	sso        *signin.Provider // nil without single sign-on
+	ssoName    string
+	local      bool // signing in with a password
+	index      []byte
 	Routes     []Route
 }
 
@@ -70,7 +78,11 @@ type noContent struct{}
 
 // New makes the HTTP handler.
 func New(e *core.Engine, console fs.FS, cfg *config.Config, log *slog.Logger) (*Server, http.Handler) {
-	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy}
+	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy, public: cfg.PublicURL, local: cfg.LocalLogin}
+	s.index, _ = fs.ReadFile(console, "index.html")
+	if cfg.SSO != nil {
+		s.sso, s.ssoName = signin.New(*cfg.SSO, cfg.PublicURL+callbackPath), cfg.SSO.Name
+	}
 	s.Routes = s.routes()
 	mux := http.NewServeMux()
 	for _, r := range s.Routes {
@@ -316,17 +328,18 @@ func (s *Server) routes() []Route {
 			if err != nil {
 				return nil, err
 			}
-			s.setCookie(r.w, token, 12*3600)
+			s.setCookie(r.w, token, sessionAge)
 			return s.me(p), nil
 		}},
 		{Method: "POST", Path: "/api/v1/auth/logout", Role: viewer, do: func(r *request) (any, error) {
+			idToken := ""
 			if c, err := r.Cookie(cookieName); err == nil {
-				if err := e.Logout(r.Context(), c.Value); err != nil {
+				if idToken, err = e.Logout(r.Context(), c.Value); err != nil {
 					return nil, err
 				}
 			}
 			s.setCookie(r.w, "", -1)
-			return noContent{}, nil
+			return s.afterLogout(r, idToken)
 		}},
 		{Method: "GET", Path: "/api/v1/me", Role: viewer, do: func(r *request) (any, error) { return s.me(r.p), nil }},
 		{Method: "PATCH", Path: "/api/v1/me", Role: viewer, do: func(r *request) (any, error) {
@@ -342,6 +355,12 @@ func (s *Server) routes() []Route {
 			}
 			return done(e.ChangeUser(r.Context(), r.p.Actor, r.p.UserID, core.UserChange{DisplayName: b.DisplayName, Language: b.Language}))
 		}},
+
+		// Single sign-on
+		{Method: "GET", Path: "/api/v1/auth/methods", Role: Public, do: s.methods},
+		{Method: "GET", Path: "/auth/oidc/login", Role: Public, do: s.startSignOn},
+		{Method: "GET", Path: callbackPath, Role: Public, do: s.finishSignOn},
+		{Method: "POST", Path: "/auth/oidc/backchannel-logout", Role: Public, body: 64 << 10, do: s.signedOutElsewhere},
 
 		// Cluster
 		{Method: "GET", Path: "/api/v1/overview", Role: viewer, do: func(r *request) (any, error) { return e.Overview(r.Context()) }},
@@ -637,6 +656,16 @@ func (s *Server) events(r *request) (any, error) {
 			topics := sub.Take()
 			if len(topics) == 0 {
 				continue // the event before this one had them already
+			}
+			if i := slices.Index(topics, "session"); i >= 0 {
+				// Somebody's session has ended. If it was this one, the page is told and the stream ends.
+				if _, err := s.principal(r.Request); err != nil {
+					write("event: change\ndata: {\"topics\":[\"session\"]}\n\n")
+					return nil, nil
+				}
+				if topics = slices.Delete(topics, i, i+1); len(topics) == 0 {
+					continue
+				}
 			}
 			raw, _ := json.Marshal(map[string]any{"topics": topics})
 			if !write("event: change\ndata: %s\n\n", raw) {

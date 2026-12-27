@@ -92,6 +92,9 @@ func checkNewPassword(p string) error {
 }
 
 func (e *Engine) addFirstAdmin(ctx context.Context) error {
+	if !e.cfg.LocalLogin { // the first administrator comes from single sign-on
+		return nil
+	}
 	var any bool
 	if err := e.db.QueryRow(ctx, `select exists(select 1 from users)`).Scan(&any); err != nil || any {
 		return err
@@ -114,6 +117,8 @@ type User struct {
 	Disabled    bool       `json:"disabled"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	LastLoginAt *time.Time `json:"lastLoginAt"`
+	// SingleSignOn tells that the provider of single sign-on decides the name, the email address and the role.
+	SingleSignOn bool `json:"singleSignOn"`
 }
 
 // NewUser is a new account.
@@ -127,15 +132,20 @@ type NewUser struct {
 
 // Users lists the accounts.
 func (e *Engine) Users(ctx context.Context) ([]User, error) {
-	rows, err := e.db.Query(ctx, `select id, email, display_name, role, language, disabled, created_at, last_login_at from users order by lower(display_name)`)
+	rows, err := e.db.Query(ctx, `select id, email, display_name, role, language, disabled, created_at, last_login_at, oidc_subject is not null from users order by lower(display_name)`)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[User])
 }
 
+var managedElsewhere = problem(409, "managed_elsewhere", "people sign in only through single sign-on here, so accounts and passwords are managed there")
+
 // CreateUser adds an account.
 func (e *Engine) CreateUser(ctx context.Context, a Actor, n NewUser) (id string, err error) {
+	if !e.cfg.LocalLogin {
+		return "", managedElsewhere
+	}
 	addr, err := mail.ParseAddress(n.Email)
 	if err != nil || addr.Address != n.Email || len(n.Email) > 254 {
 		return "", invalid("the email address is not valid")
@@ -189,15 +199,24 @@ func (e *Engine) ChangeUser(ctx context.Context, a Actor, id string, c UserChang
 	}
 	var hash *string
 	if c.Password != nil {
+		if !e.cfg.LocalLogin {
+			return managedElsewhere
+		}
 		if err := checkNewPassword(*c.Password); err != nil {
 			return err
 		}
 		h := HashPassword(*c.Password)
 		hash = &h
 	}
-	return pgx.BeginFunc(ctx, e.db, func(tx pgx.Tx) error {
+	const countAdmins = `select count(*)::int from users where role = 'admin' and not disabled`
+	ended := false
+	err := pgx.BeginFunc(ctx, e.db, func(tx pgx.Tx) error {
 		// Locks every administrator, so that two of them cannot remove each other at the same moment.
 		if _, err := tx.Exec(ctx, `select 1 from users where role = 'admin' order by id for update`); err != nil {
+			return err
+		}
+		var before, admins int
+		if err := tx.QueryRow(ctx, countAdmins).Scan(&before); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `update users set display_name = coalesce($2, display_name), role = coalesce($3, role), language = coalesce($4, language),
@@ -208,20 +227,24 @@ func (e *Engine) ChangeUser(ctx context.Context, a Actor, id string, c UserChang
 		if tag.RowsAffected() == 0 {
 			return notFound("user")
 		}
-		var admins int
-		if err := tx.QueryRow(ctx, `select count(*)::int from users where role = 'admin' and not disabled`).Scan(&admins); err != nil {
+		if err := tx.QueryRow(ctx, countAdmins).Scan(&admins); err != nil {
 			return err
 		}
-		if admins == 0 {
+		if admins == 0 && before > 0 { // single sign-on may have left none
 			return problem(409, "last_admin", "there must be at least one administrator")
 		}
 		if c.Role != nil || c.Disabled != nil || c.Password != nil {
 			if _, err := tx.Exec(ctx, `delete from sessions where user_id = $1`, id); err != nil {
 				return err
 			}
+			ended = true
 		}
 		return audit(ctx, tx, a, "user.change", id, map[string]any{"role": c.Role, "disabled": c.Disabled, "password": c.Password != nil})
 	})
+	if err == nil && ended {
+		e.Publish("session")
+	}
+	return err
 }
 
 // throttle slows down guessing: five wrong passwords for an account or an address, then a pause.
@@ -283,6 +306,9 @@ var dummyHash = sync.OnceValue(func() string { return HashPassword("no such acco
 
 // Login checks a password and starts a session.
 func (e *Engine) Login(ctx context.Context, address, email, password string) (token string, err error) {
+	if !e.cfg.LocalLogin {
+		return "", problem(403, "local_login_off", "sign in with single sign-on")
+	}
 	account, ip := "account:"+strings.ToLower(email), "ip:"+address
 	if e.logins.blocked(account, ip) {
 		return "", problem(429, "too_many_attempts", "too many wrong passwords; try again in 15 minutes")
@@ -293,19 +319,29 @@ func (e *Engine) Login(ctx context.Context, address, email, password string) (to
 	if err != nil && !missing {
 		return "", err
 	}
+	missing = missing || hash == "" // somebody from single sign-on has no password
 	if missing {
 		hash = dummyHash() // the answer takes as long as for an account that exists
 	}
-	if !checkPassword(hash, password) || missing {
+	wrong := func() (string, error) {
 		e.logins.fail(account, ip)
 		e.Audit(ctx, Actor{Name: "anonymous", Address: address}, "login.failed", "", nil)
 		return "", problem(401, "login", "the email address or the password is wrong")
 	}
-	e.logins.clear(account)
+	if !checkPassword(hash, password) || missing {
+		return wrong()
+	}
 	token, th := randomToken()
-	if _, err := e.db.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3)`, th, id, sessionLength); err != nil {
+	// The check takes a while. A password that has been changed or removed meanwhile does not start a session any more.
+	tag, err := e.db.Exec(ctx, `insert into sessions (token_hash, user_id, expires_at)
+		select $1, id, now() + $3 from users where id = $2 and password_hash = $4 and not disabled for share`, th, id, sessionLength, hash)
+	if err != nil {
 		return "", err
 	}
+	if tag.RowsAffected() == 0 {
+		return wrong()
+	}
+	e.logins.clear(account)
 	if _, err := e.db.Exec(ctx, `update users set last_login_at = now() where id = $1`, id); err != nil {
 		return "", err
 	}
@@ -313,10 +349,19 @@ func (e *Engine) Login(ctx context.Context, address, email, password string) (to
 	return token, nil
 }
 
-// Logout ends a session.
-func (e *Engine) Logout(ctx context.Context, token string) error {
-	_, err := e.db.Exec(ctx, `delete from sessions where token_hash = $1`, hashToken(token))
-	return err
+// Logout ends a session. For one that came from single sign-on it gives the ID token, with which the provider's session
+// can be ended too.
+func (e *Engine) Logout(ctx context.Context, token string) (idToken string, err error) {
+	var sealed []byte
+	err = e.db.QueryRow(ctx, `delete from sessions where token_hash = $1 returning id_token`, hashToken(token)).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && sealed == nil) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	plain, err := e.box.Open(idTokenName, sealed)
+	return string(plain), err
 }
 
 // Viewers and auditors read results of internal and public data only.

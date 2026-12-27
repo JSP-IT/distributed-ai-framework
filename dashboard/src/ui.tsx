@@ -95,6 +95,8 @@ export function useErrorText() {
 const codes = {
   'error.login': 1, 'error.too_many_attempts': 1, 'error.forbidden': 1, 'error.not_found': 1, 'error.invalid': 1, 'error.exists': 1,
   'error.last_admin': 1, 'error.decided': 1, 'error.job_finished': 1, 'error.job_open': 1, 'error.classification': 1,
+  'error.local_login_off': 1, 'error.managed_elsewhere': 1, 'error.no_access': 1, 'error.no_email': 1, 'error.email_taken': 1, 'error.disabled': 1,
+  'error.sign_in_failed': 1, 'error.sign_in_expired': 1, 'error.sign_in_unavailable': 1,
 };
 
 export function Failure({ error }: { error: unknown }) {
