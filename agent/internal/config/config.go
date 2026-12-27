@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 
@@ -73,6 +74,60 @@ func defaultData() string {
 
 var nameRe = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,62}$`)
 
+// defaultName makes a valid name from any host name, for an owner who has not chosen one.
+func defaultName(host string) string {
+	clean := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsNumber(r) || strings.ContainsRune(" ._-", r) {
+			return r
+		}
+		return '-'
+	}, host)
+	clean = strings.TrimLeft(clean, " ._-")
+	if r := []rune(clean); len(r) > 63 {
+		clean = string(r[:63])
+	}
+	if clean = strings.TrimRight(clean, " ._-"); clean == "" {
+		return "computer"
+	}
+	return clean
+}
+
+var (
+	wrongKind  = regexp.MustCompile(`(?s)^line (\d+): cannot unmarshal (!!\w+)\b.* into (\S+)$`)
+	wrongField = regexp.MustCompile(`(?s)^line (\d+): field (.*) (not found|already set) in type \S+$`)
+	lineNumber = regexp.MustCompile(`line (\d+)`)
+	plainWord  = regexp.MustCompile(`^[A-Za-z]{1,40}$`)
+)
+
+// withoutValues tells where a mistake is without repeating what the file says there: it could be a key in a wrong place.
+func withoutValues(err error) error {
+	somewhere := func(text string) string {
+		if m := lineNumber.FindStringSubmatch(text); m != nil {
+			return "line " + m[1] + ": this cannot be used here"
+		}
+		return "the file is not valid YAML"
+	}
+	var wrong *yaml.TypeError
+	if !errors.As(err, &wrong) {
+		if strings.Contains(err.Error(), "anchor") { // the only syntax errors that repeat a part of the file
+			return errors.New(somewhere(err.Error()))
+		}
+		return err
+	}
+	var all []string
+	for _, text := range wrong.Errors {
+		if m := wrongKind.FindStringSubmatch(text); m != nil {
+			text = fmt.Sprintf("line %s: %s cannot be used as %s", m[1], m[2], m[3])
+		} else if m := wrongField.FindStringSubmatch(text); m != nil && plainWord.MatchString(m[2]) {
+			text = fmt.Sprintf("line %s: the field %s is %s", m[1], m[2], map[string]string{"not found": "unknown", "already set": "there twice"}[m[3]])
+		} else {
+			text = somewhere(text)
+		}
+		all = append(all, text)
+	}
+	return errors.New(strings.Join(all, "; "))
+}
+
 // Load reads and checks the file. A few environment variables replace values, for containers.
 func Load(path string, env func(string) string) (*Config, error) {
 	raw, err := os.ReadFile(path)
@@ -83,7 +138,7 @@ func Load(path string, env func(string) string) (*Config, error) {
 	d := yaml.NewDecoder(bytes.NewReader(raw))
 	d.KnownFields(true)
 	if err := d.Decode(c); err != nil && !errors.Is(err, io.EOF) {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("%s: %w", path, withoutValues(err))
 	}
 	for name, field := range map[string]*string{"DAF_CONTROLLER": &c.Controller, "DAF_NODE_NAME": &c.Name, "DAF_DATA_DIR": &c.DataDir} {
 		if v := env(name); v != "" {
@@ -91,7 +146,8 @@ func Load(path string, env func(string) string) (*Config, error) {
 		}
 	}
 	if c.Name == "" {
-		c.Name, _ = os.Hostname()
+		host, _ := os.Hostname()
+		c.Name = defaultName(host)
 	}
 	if c.DataDir == "" {
 		c.DataDir = defaultData()

@@ -174,12 +174,17 @@ func newClient(c Config, count func(int)) (*client, error) {
 	case c.APIKeyFile != "":
 		raw, err := os.ReadFile(c.APIKeyFile)
 		if err != nil {
-			return nil, err
+			// Not the name: somebody may have written the key itself there.
+			var p *os.PathError
+			if errors.As(err, &p) {
+				err = p.Err
+			}
+			return nil, fmt.Errorf("the file of apiKeyFile cannot be read: %w", err)
 		}
 		key = strings.TrimSpace(string(raw))
 	case c.APIKeyEnv != "":
 		if key = os.Getenv(c.APIKeyEnv); key == "" {
-			return nil, fmt.Errorf("the environment variable %s is empty", c.APIKeyEnv)
+			return nil, errors.New("the environment variable that apiKeyEnv names is empty")
 		}
 	}
 	d := &net.Dialer{Timeout: 10 * time.Second}

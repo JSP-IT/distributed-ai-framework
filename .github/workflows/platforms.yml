@@ -37,6 +37,8 @@ jobs:
           check-latest: true
       - run: go test ./agent/... ./adapters/... ./scheduler/... ./workloads/... ./client/...
       - name: What the agent sees on this computer
+        env:
+          DAF_DATA_DIR: ${{ runner.temp }}/daf-agent # the default place belongs to an installed service
         run: go run ./agent/cmd/daf-agent --config deployment/demo/worker.yaml check
       - name: Read the installation scripts
         if: runner.os == 'Windows'

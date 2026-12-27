@@ -16,8 +16,9 @@ Security fixes go to the latest release.
 - **Signed definitions.** A workload definition is data. An administrator approves it, the controller signs it with
   Ed25519, and the agent refuses one whose signature, handler or fields do not fit.
 - **Separate processes.** Every task runs in a process of its own with an empty working directory, without the agent's
-  environment, keys or model credentials. A time limit and a memory limit end it. On Linux it also gets no new
-  privileges and cannot write files, and it has no network where the system allows a separate network namespace.
+  environment, keys or model credentials. A time limit and a memory limit end it. A task whose
+  memory peaked above the limit fails, however short the peak was. On Linux a task also gets no new privileges and cannot
+  write files, and it has no network where the system allows a separate network namespace.
 - **Models through the agent.** A task process asks the agent for a model. The agent decides which provider may see the
   data. A provider outside needs `external: true` and HTTPS in the owner's configuration, and the permission of the job.
   A provider that is not marked so cannot be at a public address.
@@ -60,6 +61,7 @@ Security fixes go to the latest release.
   time and memory limits; files and the network are not closed off. In Docker's default settings, and on Linux systems
   that forbid user namespaces, the network is not closed off either. The console shows which one a node has, and
   `requireNetworkIsolation: true` makes a node refuse all tasks without it.
+- The agent measures a task's memory five times a second. A task can go over its limit for a moment before it is stopped.
 - The limits of memory and time concern the task processes. An AI runtime such as Ollama has its own memory and
   processor use, which the agent does not limit.
 - Inputs and results are not encrypted in the database. Delete the inputs with `discardInputs`, or encrypt the disk.

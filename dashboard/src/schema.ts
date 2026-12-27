@@ -2568,7 +2568,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        /** @description The base workload and what differs from it. */
+        /** @description The definition, based on a handler that exists. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewWorkload"];
