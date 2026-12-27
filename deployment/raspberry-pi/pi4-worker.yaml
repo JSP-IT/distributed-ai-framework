@@ -1,0 +1,15 @@
+# Raspberry Pi 4, headless: a light worker for preparing documents. It runs no language model of its own.
+# Copy to /etc/daf-agent/agent.yaml.
+controller: controller.example.com:8521
+mode: lightweight
+consent: {accepted: false, by: ""}
+labels: {device: raspberry-pi-4}
+limits:
+  maxCpuPercent: 80
+  maxMemoryMb: 512
+  maxConcurrentTasks: 1
+  maxTemperatureC: 75     # the processor slows itself down at 80
+  maxNetworkMbPerDay: 0
+  allowedCategories: [documents, combine]
+  maxClassification: internal
+providers: []

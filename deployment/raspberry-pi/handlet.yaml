@@ -1,0 +1,20 @@
+# Handlet (a battery-powered Raspberry Pi 4B). Its battery is not visible to the system, so daf-handlet-battery.service
+# writes the readings of battery_monitor.py (https://github.com/JSP-IT/handlet-computer) for the agent.
+# Copy to /etc/daf-agent/agent.yaml.
+controller: controller.example.com:8521
+mode: lightweight
+consent: {accepted: false, by: ""}
+labels: {device: handlet}
+batteryFile: /run/daf-handlet/battery.json
+limits:
+  maxCpuPercent: 70
+  maxMemoryMb: 384
+  maxConcurrentTasks: 1
+  maxTemperatureC: 70     # a closed case
+  # false: work only on the charger. That needs a gauge that tells the direction of the current (INA219 or the system's
+  # own); with a MAX17048 the agent takes the Handlet to be on battery always.
+  allowOnBattery: true
+  minBatteryPercent: 40   # the battery guard of the Handlet warns at 15 and shuts down at 5
+  allowedCategories: [documents, combine]
+  maxClassification: internal
+providers: []

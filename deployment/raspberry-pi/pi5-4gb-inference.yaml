@@ -1,0 +1,19 @@
+# Raspberry Pi 5 with 4 GB, headless: documents and a small local model through Ollama or llama-server.
+# Choose a model whose file is clearly smaller than the free memory (about 1 to 2 GB) and measure it yourself:
+#   dafctl bench --single <name of this node> --kind model
+# Copy to /etc/daf-agent/agent.yaml.
+controller: controller.example.com:8521
+mode: lightweight
+consent: {accepted: false, by: ""}
+labels: {device: raspberry-pi-5}
+limits:
+  maxCpuPercent: 90
+  maxMemoryMb: 512        # for the tasks; the runtime has its own memory
+  maxConcurrentTasks: 1
+  maxTemperatureC: 78
+  allowedCategories: [language, documents, embeddings, combine]
+  maxClassification: internal
+providers:
+  - id: ollama
+    type: ollama
+    url: http://127.0.0.1:11434

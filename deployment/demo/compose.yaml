@@ -1,0 +1,77 @@
+# A trial on one computer: the controller, its database and three workers. demo.sh runs it from the beginning to the end.
+# The workers use the mock model: it needs no graphics processor and no paid service, and it is not real AI.
+name: ${DEMO_PROJECT:-daf-demo}
+
+x-worker: &worker
+  build:
+    context: ../..
+    dockerfile: deployment/Dockerfile
+    target: agent
+  image: daf-agent:demo
+  volumes:
+    - ./worker.yaml:/etc/daf-agent/agent.yaml:ro
+  depends_on:
+    controller: { condition: service_healthy }
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 400m
+  cpus: 1
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: daf
+      POSTGRES_DB: daf
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daf -d daf"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [internal]
+
+  controller:
+    build:
+      context: ../..
+      dockerfile: deployment/Dockerfile
+      target: controller
+    image: daf-controller:demo
+    environment:
+      DAF_DATABASE_URL: postgres://daf:${DEMO_DB_PASSWORD}@db:5432/daf
+      DAF_SECRET_KEY: ${DEMO_SECRET_KEY}
+      DAF_GRPC_NAMES: controller,localhost
+      DAF_ADMIN_EMAIL: admin@example.com
+      DAF_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD}
+      # Shorter than the defaults, so that nobody has to wait for the recovery.
+      DAF_HEARTBEAT_SECONDS: 2
+      DAF_LEASE_SECONDS: 8
+      # For dafctl in this container.
+      DAF_EMAIL: admin@example.com
+      DAF_PASSWORD: ${DEMO_ADMIN_PASSWORD}
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8520}:8520"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal, default]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  worker-1:
+    <<: *worker
+    hostname: worker-1
+    environment: { DAF_NODE_NAME: "${DEMO_NAME_1:-worker-1}", DAF_ENROLL_TOKEN: "${DEMO_TOKEN_1:-}" }
+  worker-2:
+    <<: *worker
+    hostname: worker-2
+    environment: { DAF_NODE_NAME: "${DEMO_NAME_2:-worker-2}", DAF_ENROLL_TOKEN: "${DEMO_TOKEN_2:-}" }
+  worker-3:
+    <<: *worker
+    hostname: worker-3
+    environment: { DAF_NODE_NAME: "${DEMO_NAME_3:-worker-3}", DAF_ENROLL_TOKEN: "${DEMO_TOKEN_3:-}" }
+
+networks:
+  internal: { internal: true }

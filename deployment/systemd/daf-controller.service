@@ -1,0 +1,38 @@
+# The controller without containers, for example on a small server or a Raspberry Pi 5. It needs PostgreSQL 18.
+# The settings are in /etc/daf-controller/controller.env (root:daf-controller, 0640); see docs/configuration.md.
+[Unit]
+Description=Distributed AI Framework controller
+Documentation=https://github.com/JSP-IT/distributed-ai-framework
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+User=daf-controller
+Group=daf-controller
+EnvironmentFile=/etc/daf-controller/controller.env
+ExecStart=/usr/local/bin/daf-controller
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

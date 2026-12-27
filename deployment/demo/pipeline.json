@@ -1,0 +1,117 @@
+{
+  "name": "Sort and summarize documents",
+  "mode": "pipeline",
+  "items": [
+    {
+      "id": "invoice.md",
+      "input": {
+        "name": "invoice.md",
+        "contentType": "text/markdown",
+        "content": "# Invoice 1042\n\nThe invoice total is 420 euros. Payment is due in thirty days."
+      }
+    },
+    {
+      "id": "agreement.html",
+      "input": {
+        "name": "agreement.html",
+        "contentType": "text/html",
+        "content": "<h1>Agreement</h1><p>This agreement is between two parties. It is valid until the end of the year.</p>"
+      }
+    },
+    {
+      "id": "notes.txt",
+      "input": {
+        "name": "notes.txt",
+        "contentType": "text/plain",
+        "content": "Meeting notes. The meeting was on Monday. Twelve people were present."
+      }
+    },
+    {
+      "id": "invoice-2.md",
+      "input": {
+        "name": "invoice-2.md",
+        "contentType": "text/markdown",
+        "content": "# Invoice 1043\n\nThe invoice total is 99 euros. Payment is due today."
+      }
+    },
+    {
+      "id": "stock.csv",
+      "input": {
+        "name": "stock.csv",
+        "contentType": "text/csv",
+        "content": "product,amount\nkeyboard,12\nscreen,3\n"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "name": "extract",
+      "workload": "document.process"
+    },
+    {
+      "name": "classify",
+      "workload": "document.classify",
+      "dependsOn": [
+        "extract"
+      ],
+      "input": {
+        "text": "$stages.extract.text"
+      },
+      "params": {
+        "labels": [
+          {
+            "name": "invoice",
+            "description": "invoice total payment due"
+          },
+          {
+            "name": "agreement",
+            "description": "agreement between parties"
+          },
+          {
+            "name": "other",
+            "description": "anything else"
+          }
+        ]
+      }
+    },
+    {
+      "name": "summarize",
+      "workload": "text.summarize",
+      "dependsOn": [
+        "extract"
+      ],
+      "input": {
+        "text": "$stages.extract.text"
+      },
+      "params": {
+        "maxSentences": 1
+      }
+    },
+    {
+      "name": "combine",
+      "workload": "results.combine",
+      "scope": "job",
+      "dependsOn": [
+        "classify",
+        "summarize"
+      ],
+      "allowFailedDependencies": true,
+      "input": {
+        "items": {
+          "$each": {
+            "id": "$itemId",
+            "label": "$stages.classify.label",
+            "summary": "$stages.summarize.summary"
+          }
+        }
+      },
+      "params": {
+        "requiredFields": [
+          "label",
+          "summary"
+        ],
+        "groupBy": "label"
+      }
+    }
+  ]
+}

@@ -1,0 +1,369 @@
+{
+ "name": "Summaries of 60 documents",
+ "workload": "text.summarize",
+ "params": {
+  "maxSentences": 1
+ },
+ "items": [
+  {
+   "id": "document-01",
+   "input": {
+    "text": "Invoice 1. The invoice total is 100 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-02",
+   "input": {
+    "text": "Agreement 2. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-03",
+   "input": {
+    "text": "Meeting notes 3. The meeting was on Monday. 114 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-04",
+   "input": {
+    "text": "Support request 4. The printer on floor 4 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-05",
+   "input": {
+    "text": "Invoice 5. The invoice total is 128 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-06",
+   "input": {
+    "text": "Agreement 6. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-07",
+   "input": {
+    "text": "Meeting notes 7. The meeting was on Monday. 142 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-08",
+   "input": {
+    "text": "Support request 8. The printer on floor 8 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-09",
+   "input": {
+    "text": "Invoice 9. The invoice total is 156 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-10",
+   "input": {
+    "text": "Agreement 10. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-11",
+   "input": {
+    "text": "Meeting notes 11. The meeting was on Monday. 170 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-12",
+   "input": {
+    "text": "Support request 12. The printer on floor 12 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-13",
+   "input": {
+    "text": "Invoice 13. The invoice total is 184 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-14",
+   "input": {
+    "text": "Agreement 14. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-15",
+   "input": {
+    "text": "Meeting notes 15. The meeting was on Monday. 198 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-16",
+   "input": {
+    "text": "Support request 16. The printer on floor 16 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-17",
+   "input": {
+    "text": "Invoice 17. The invoice total is 212 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-18",
+   "input": {
+    "text": "Agreement 18. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-19",
+   "input": {
+    "text": "Meeting notes 19. The meeting was on Monday. 226 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-20",
+   "input": {
+    "text": "Support request 20. The printer on floor 20 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-21",
+   "input": {
+    "text": "Invoice 21. The invoice total is 240 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-22",
+   "input": {
+    "text": "Agreement 22. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-23",
+   "input": {
+    "text": "Meeting notes 23. The meeting was on Monday. 254 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-24",
+   "input": {
+    "text": "Support request 24. The printer on floor 24 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-25",
+   "input": {
+    "text": "Invoice 25. The invoice total is 268 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-26",
+   "input": {
+    "text": "Agreement 26. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-27",
+   "input": {
+    "text": "Meeting notes 27. The meeting was on Monday. 282 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-28",
+   "input": {
+    "text": "Support request 28. The printer on floor 28 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-29",
+   "input": {
+    "text": "Invoice 29. The invoice total is 296 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-30",
+   "input": {
+    "text": "Agreement 30. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-31",
+   "input": {
+    "text": "Meeting notes 31. The meeting was on Monday. 310 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-32",
+   "input": {
+    "text": "Support request 32. The printer on floor 32 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-33",
+   "input": {
+    "text": "Invoice 33. The invoice total is 324 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-34",
+   "input": {
+    "text": "Agreement 34. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-35",
+   "input": {
+    "text": "Meeting notes 35. The meeting was on Monday. 338 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-36",
+   "input": {
+    "text": "Support request 36. The printer on floor 36 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-37",
+   "input": {
+    "text": "Invoice 37. The invoice total is 352 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-38",
+   "input": {
+    "text": "Agreement 38. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-39",
+   "input": {
+    "text": "Meeting notes 39. The meeting was on Monday. 366 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-40",
+   "input": {
+    "text": "Support request 40. The printer on floor 40 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-41",
+   "input": {
+    "text": "Invoice 41. The invoice total is 380 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-42",
+   "input": {
+    "text": "Agreement 42. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-43",
+   "input": {
+    "text": "Meeting notes 43. The meeting was on Monday. 394 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-44",
+   "input": {
+    "text": "Support request 44. The printer on floor 44 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-45",
+   "input": {
+    "text": "Invoice 45. The invoice total is 408 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-46",
+   "input": {
+    "text": "Agreement 46. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-47",
+   "input": {
+    "text": "Meeting notes 47. The meeting was on Monday. 422 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-48",
+   "input": {
+    "text": "Support request 48. The printer on floor 48 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-49",
+   "input": {
+    "text": "Invoice 49. The invoice total is 436 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-50",
+   "input": {
+    "text": "Agreement 50. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-51",
+   "input": {
+    "text": "Meeting notes 51. The meeting was on Monday. 450 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-52",
+   "input": {
+    "text": "Support request 52. The printer on floor 52 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-53",
+   "input": {
+    "text": "Invoice 53. The invoice total is 464 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-54",
+   "input": {
+    "text": "Agreement 54. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-55",
+   "input": {
+    "text": "Meeting notes 55. The meeting was on Monday. 478 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-56",
+   "input": {
+    "text": "Support request 56. The printer on floor 56 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  },
+  {
+   "id": "document-57",
+   "input": {
+    "text": "Invoice 57. The invoice total is 492 euros. Payment is due in thirty days. The order was delivered in March."
+   }
+  },
+  {
+   "id": "document-58",
+   "input": {
+    "text": "Agreement 58. This agreement is between two parties. It is valid until the end of the year. Either party can end it with a notice of one month."
+   }
+  },
+  {
+   "id": "document-59",
+   "input": {
+    "text": "Meeting notes 59. The meeting was on Monday. 506 people were present. They decided to renew the server room."
+   }
+  },
+  {
+   "id": "document-60",
+   "input": {
+    "text": "Support request 60. The printer on floor 60 does not answer. It worked yesterday. The user has restarted it once."
+   }
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+# The controller with its database. Copy .env.example to .env and fill it in, then: docker compose up -d
+# The agents run on the other computers; see docs/installation.md. For a trial with three workers on this computer, see
+# deployment/demo/.
+name: distributed-ai-framework
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: daf
+      POSTGRES_DB: daf
+      POSTGRES_PASSWORD: ${DAF_DB_PASSWORD:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daf -d daf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+    restart: unless-stopped
+
+  controller:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+      target: controller
+    image: ${DAF_CONTROLLER_IMAGE:-daf-controller:local}
+    environment:
+      DAF_DATABASE_URL: postgres://daf:${DAF_DB_PASSWORD}@db:5432/daf
+      DAF_SECRET_KEY: ${DAF_SECRET_KEY:?set it in .env}
+      DAF_PUBLIC_URL: ${DAF_PUBLIC_URL:-http://localhost:8520}
+      DAF_GRPC_NAMES: ${DAF_GRPC_NAMES:-localhost,127.0.0.1}
+      DAF_ADMIN_EMAIL: ${DAF_ADMIN_EMAIL:-}
+      DAF_ADMIN_PASSWORD: ${DAF_ADMIN_PASSWORD:-}
+    ports:
+      # The console on this computer only: put a reverse proxy with HTTPS in front of it for others.
+      - "127.0.0.1:8520:8520"
+      # The agents' port. It takes mutual TLS only. Set DAF_GRPC_BIND=0.0.0.0 when agents come from other computers.
+      - "${DAF_GRPC_BIND:-127.0.0.1}:8521:8521"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal, default]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+networks:
+  internal: { internal: true }
+
+volumes:
+  db:

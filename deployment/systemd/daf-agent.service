@@ -1,0 +1,47 @@
+# The node agent on Linux. See docs/installation.md; the user "daf-agent" is made there.
+[Unit]
+Description=Distributed AI Framework node agent
+Documentation=https://github.com/JSP-IT/distributed-ai-framework
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=daf-agent
+Group=daf-agent
+ExecStart=/usr/local/bin/daf-agent run
+Restart=on-failure
+RestartSec=10
+# Running tasks are ended and given back to the controller.
+TimeoutStopSec=20
+
+StateDirectory=daf-agent
+StateDirectoryMode=0700
+ConfigurationDirectory=daf-agent
+
+# The limits in agent.yaml decide about new tasks. These are the last wall behind them: change them to suit the computer.
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=75%
+TasksMax=256
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# Tasks run in their own user, network and IPC namespaces, so exactly these stay allowed.
+RestrictNamespaces=user net ipc
+
+[Install]
+WantedBy=multi-user.target

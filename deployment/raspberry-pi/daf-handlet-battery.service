@@ -1,0 +1,17 @@
+# Writes the battery's state of a Handlet every 30 seconds for the agent. Change the user and the path of the clone when
+# they differ. Measured by tools/power/battery_monitor.py of https://github.com/JSP-IT/handlet-computer.
+[Unit]
+Description=Battery readings of the Handlet for the node agent
+Before=daf-agent.service
+
+[Service]
+User=pi
+RuntimeDirectory=daf-handlet
+RuntimeDirectoryMode=0755
+# A new file replaces the old one at once. When a reading fails, the old file grows old and the agent notices it.
+ExecStart=/bin/sh -c 'while :; do /usr/bin/python3 /home/pi/Handlet/tools/power/battery_monitor.py --json > "$RUNTIME_DIRECTORY/new" && mv "$RUNTIME_DIRECTORY/new" "$RUNTIME_DIRECTORY/battery.json"; sleep 30; done'
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

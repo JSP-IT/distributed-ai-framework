@@ -1,0 +1,6 @@
+# Any Raspberry Pi: reports its processor, memory, temperature and disk, and takes no tasks.
+# Copy to /etc/daf-agent/agent.yaml.
+controller: controller.example.com:8521
+mode: monitor
+consent: {accepted: false, by: ""}
+labels: {role: monitor}

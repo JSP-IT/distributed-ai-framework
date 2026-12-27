@@ -1,0 +1,17 @@
+# The three workers of the demo share this file; the name comes from the environment.
+controller: controller:8521
+mode: standard
+consent: {accepted: true, by: demo}
+labels: {site: demo}
+limits:
+  maxCpuPercent: 100      # the workers share one computer, so its load must not stop them
+  maxMemoryMb: 300
+  maxConcurrentTasks: 2
+  allowOnBattery: true    # the demo also works on a laptop
+  minBatteryPercent: 0
+  maxTemperatureC: 0
+  maxClassification: internal
+providers:
+  - id: mock
+    type: mock
+    simulatedLatencyMs: 1500  # as if a small model needed a second and a half for an answer

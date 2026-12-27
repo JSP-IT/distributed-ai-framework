@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The node agent on macOS, as the user _dafagent. See docs/installation.md. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.jsp-it.daf-agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/daf-agent</string>
+    <string>run</string>
+  </array>
+  <key>UserName</key><string>_dafagent</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key>
+  <dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardErrorPath</key><string>/usr/local/var/daf-agent/agent.log</string>
+</dict>
+</plist>
