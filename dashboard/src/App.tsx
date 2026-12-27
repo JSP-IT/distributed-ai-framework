@@ -1,0 +1,134 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError, call, useGet, useLive, type Me, type Overview } from './api.ts';
+import { I18nProvider, useI18n } from './i18n/index.tsx';
+import type { Key } from './i18n/en.ts';
+import { Failure } from './ui.tsx';
+import { Login } from './pages/Login.tsx';
+import { OverviewPage } from './pages/Overview.tsx';
+import { NodePage, NodesPage } from './pages/Nodes.tsx';
+import { EnrollmentPage } from './pages/Enrollment.tsx';
+import { ModelsPage } from './pages/Models.tsx';
+import { JobPage, JobsPage } from './pages/Jobs.tsx';
+import { NewJobPage } from './pages/NewJob.tsx';
+import { HistoryPage, QueuePage } from './pages/Queue.tsx';
+import { PerformancePage } from './pages/Performance.tsx';
+import { WorkloadPage, WorkloadsPage } from './pages/Workloads.tsx';
+import { AuditPage, NotificationsPage } from './pages/Records.tsx';
+import { AccessPage, ProfilePage } from './pages/Access.tsx';
+
+const MeContext = createContext<Me | null>(null);
+
+/** The signed-in person and what the role lets them do. The controller checks the same again. */
+export function useMe() {
+  const me = useContext(MeContext)!;
+  return { me, operator: me.role !== 'viewer', admin: me.role === 'admin' };
+}
+
+export function App() {
+  return (
+    <I18nProvider>
+      <Gate />
+    </I18nProvider>
+  );
+}
+
+function Gate() {
+  const me = useGet<Me>('/me', 60_000);
+  const { t, setLang } = useI18n();
+  const language = me.data?.language;
+  useEffect(() => {
+    if (language === 'fi' || language === 'en') setLang(language);
+  }, [language, setLang]);
+  if (me.error instanceof ApiError && me.error.status === 401) return <Login />;
+  if (!me.data) return <main className="login">{me.error ? <Failure error={me.error} /> : <p role="status">{t('common.loading')}</p>}</main>;
+  return (
+    <MeContext value={me.data}>
+      <Pages />
+    </MeContext>
+  );
+}
+
+const menu: { title: Key; items: [string, Key, 'admin'?][] }[] = [
+  { title: 'nav.cluster', items: [['/', 'nav.overview'], ['/nodes', 'nav.nodes'], ['/enrollment', 'nav.enrollment', 'admin'], ['/models', 'nav.models']] },
+  { title: 'nav.work', items: [['/jobs', 'nav.jobs'], ['/queue', 'nav.queue'], ['/history', 'nav.history'], ['/performance', 'nav.performance'], ['/workloads', 'nav.workloads']] },
+  { title: 'nav.administration', items: [['/notifications', 'nav.notifications'], ['/access', 'nav.access', 'admin'], ['/audit', 'nav.audit', 'admin']] },
+];
+
+function Layout() {
+  const { t } = useI18n();
+  const { me, admin } = useMe();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const client = useQueryClient();
+  const overview = useGet<Overview>('/overview').data;
+  const counts: Record<string, number | undefined> = { '/notifications': overview?.openNotifications, '/enrollment': overview?.pendingEnrollments };
+  useLive(true);
+  useEffect(() => {
+    setOpen(false);
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return (
+    <div className="shell">
+      <a className="skip" href="#content">{t('nav.skip')}</a>
+      <div className="side">
+        <div className="brand">
+          <img src="/favicon.svg" alt="" width="30" height="30" />
+          <span>{t('app.name')}</span>
+          <button type="button" className="menu" aria-expanded={open} aria-controls="nav" onClick={() => setOpen(!open)}>{t('nav.menu')}</button>
+        </div>
+        <nav id="nav" className={open ? 'open' : ''} aria-label={t('nav.menu')}>
+          {menu.map((g) => (
+            <div key={g.title}>
+              <h2>{t(g.title)}</h2>
+              <ul>
+                {g.items.filter(([, , role]) => !role || admin).map(([to, label]) => (
+                  <li key={to}>
+                    <NavLink to={to} end={to === '/'}>
+                      {t(label)}
+                      {counts[to] ? <span className="count" aria-label={t('nav.waiting', { n: counts[to] })}>{counts[to]}</span> : null}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <div className="who">
+            <NavLink to="/profile">{me.displayName || me.name}</NavLink>
+            <button type="button" className="link" onClick={() => void call('POST', '/auth/logout').finally(() => client.resetQueries())}>{t('nav.logout')}</button>
+          </div>
+        </nav>
+      </div>
+      <main id="content" tabIndex={-1}><Outlet /></main>
+    </div>
+  );
+}
+
+function Pages() {
+  const { admin, operator } = useMe();
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="nodes" element={<NodesPage />} />
+        <Route path="nodes/:id" element={<NodePage />} />
+        <Route path="models" element={<ModelsPage />} />
+        <Route path="jobs" element={<JobsPage />} />
+        {operator && <Route path="jobs/new" element={<NewJobPage />} />}
+        <Route path="jobs/:id" element={<JobPage />} />
+        <Route path="queue" element={<QueuePage />} />
+        <Route path="history" element={<HistoryPage />} />
+        <Route path="performance" element={<PerformancePage />} />
+        <Route path="workloads" element={<WorkloadsPage />} />
+        <Route path="workloads/:name/:version" element={<WorkloadPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="profile" element={<ProfilePage />} />
+        {admin && <Route path="enrollment" element={<EnrollmentPage />} />}
+        {admin && <Route path="access" element={<AccessPage />} />}
+        {admin && <Route path="audit" element={<AuditPage />} />}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

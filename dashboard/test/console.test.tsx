@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router';
+import { App } from '../src/App.tsx';
+import { linePath, niceMax } from '../src/charts.tsx';
+import { en } from '../src/i18n/en.ts';
+import { fi } from '../src/i18n/fi.ts';
+import { layout } from '../src/topology.tsx';
+import { textItems } from '../src/pages/NewJob.tsx';
+import { brief, totals } from '../src/pages/Jobs.tsx';
+
+describe('texts', () => {
+  it('have the same keys and the same values to fill in both languages', () => {
+    expect(Object.keys(fi)).toEqual(Object.keys(en));
+    const holes = (s: string) => [...s.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort();
+    for (const [k, v] of Object.entries(en)) {
+      expect(v.trim(), k).not.toBe('');
+      expect(holes(fi[k as keyof typeof en]), k).toEqual(holes(v));
+    }
+  });
+});
+
+describe('small calculations', () => {
+  it('rounds the top of a scale', () => {
+    expect([0, 0.7, 3, 11, 24, 260].map(niceMax)).toEqual([1, 1, 5, 20, 25, 500]);
+  });
+  it('breaks a line where a value is missing', () => {
+    expect(linePath([[0, 1], [1, 2], null, [3, 4]])).toBe('M0.0 1.0L1.0 2.0M3.0 4.0');
+  });
+  it('places nodes in rows without overlaps', () => {
+    const { places, height } = layout(9, 760);
+    for (const [i, a] of places.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(0);
+      expect(a.x + 168).toBeLessThanOrEqual(760);
+      expect(a.y + 58).toBeLessThanOrEqual(height);
+      for (const b of places.slice(i + 1)) expect(Math.abs(a.x - b.x) >= 168 || Math.abs(a.y - b.y) >= 58).toBe(true);
+    }
+  });
+  it('makes items of texts', () => {
+    expect(textItems(' a \n\n\n b\nc \n', 'blocks')).toEqual(['a', 'b\nc']);
+    expect(textItems('a\r\n\r\nb', 'lines')).toEqual(['a', 'b']);
+  });
+  it('sums the tasks of the stages and shows the main part of a result', () => {
+    expect(totals({ a: { queued: 1, succeeded: 2 }, b: { succeeded: 3 } })).toEqual({ queued: 1, succeeded: 5 });
+    expect([brief({ summary: 'S' }), brief({ x: 1 }), brief(null)]).toEqual(['S', '{"x":1}', '']);
+  });
+});
+
+const node = {
+  id: 'n1', name: 'worker-1', status: 'active', labels: {}, policy: {}, connected: true, runningTasks: 1, consentBy: 'a', approvedBy: 'b', enrolledAt: '2026-12-01T10:00:00Z', lastSeenAt: null, revokedAt: null, certificateExpiresAt: null,
+  capabilities: { os: { family: 'linux', name: 'Debian', version: '13', kernel: '6' }, cpu: { arch: 'arm64', model: '', logicalCores: 4 }, memoryTotalMb: 4096, handlers: [], runtimes: [] },
+  limits: { maxConcurrentTasks: 2 }, nodeStatus: { accepting: true, reasons: [], cpuPercent: 40, memoryAvailableMb: 2048, health: 'healthy' },
+};
+const answers = (role: string): Record<string, unknown> => ({
+  '/me': { id: 'u', name: 'user:a@example.com', displayName: 'Aino', email: 'a@example.com', role, language: 'en', maxClassification: 'internal' },
+  '/overview': { nodes: { total: 1, online: 1, accepting: 1 }, resources: { cpuCores: 4, cpuPercent: 40, memoryTotalMb: 4096, memoryAvailableMb: 2048, gpus: 0, gpuMemoryMb: 0, slots: 2, runningTasks: 1 }, tasks: { queued: 0, blocked: 0, running: 1 }, jobs: { open: 1, succeeded: 0, partial: 0, failed: 0 }, openNotifications: 3, pendingEnrollments: 0 },
+  '/nodes': { items: [node] },
+  '/nodes/n1': node,
+});
+
+describe('the console', () => {
+  let calls: { method: string; path: string; body?: string }[];
+  let role: string | null;
+  beforeEach(() => {
+    calls = [];
+    role = 'admin';
+    vi.stubGlobal('EventSource', class { addEventListener() {} close() {} });
+    vi.stubGlobal('scrollTo', () => {});
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      const path = url.replace('/api/v1', '');
+      calls.push({ method: init.method!, path, ...(init.body ? { body: init.body as string } : {}) });
+      if (!role) return Response.json({ code: 'unauthenticated', detail: 'sign in' }, { status: 401 });
+      if (init.method !== 'GET') return new Response(null, { status: 204 });
+      return Response.json(answers(role)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+  const open = (path: string) =>
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></QueryClientProvider>);
+
+  it('asks to sign in', async () => {
+    role = null;
+    open('/');
+    fireEvent.change(await screen.findByLabelText('Email address'), { target: { value: 'a@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', path: '/auth/login', body: '{"email":"a@example.com","password":"secret"}' }));
+  });
+
+  it('shows the cluster and hides administration from others', async () => {
+    role = 'viewer';
+    open('/');
+    expect(await screen.findByRole('link', { name: 'worker-1: Working' })).toBeTruthy();
+    const menu = within(screen.getByRole('navigation'));
+    expect(menu.queryByText('Audit log')).toBeNull();
+    expect(menu.getByText('3')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'New job' })).toBeNull();
+  });
+
+  it('asks before an emergency stop', async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    open('/nodes/n1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Emergency stop' }));
+    const stop = () => calls.some((c) => c.path === '/nodes/n1/stop');
+    expect(stop()).toBe(false);
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Emergency stop' }));
+    await waitFor(() => expect(stop()).toBe(true));
+  });
+
+  it('sends a limit only when it has been set', async () => {
+    open('/nodes/n1');
+    fireEvent.change(await screen.findByLabelText('Tasks at the same time'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toBe('{"name":"worker-1","labels":{},"policy":{"maxConcurrentTasks":3}}'));
+  });
+});
