@@ -125,8 +125,9 @@ func New(path string, log *slog.Logger) (*Agent, error) {
 
 func (a *Agent) light() bool { return a.cfg.Mode != "standard" }
 
-// Run takes part until the context ends. With a token it first asks for membership.
-func (a *Agent) Run(ctx context.Context, token string) error {
+// Run takes part until the context ends. A node that is not a member yet first asks for membership, with the token or, when
+// tokenFile is not empty, with the one in that file. It waits for the file.
+func (a *Agent) Run(ctx context.Context, token, tokenFile string) error {
 	if err := a.cfg.CheckConsent(); err != nil {
 		return err
 	}
@@ -141,6 +142,11 @@ func (a *Agent) Run(ctx context.Context, token string) error {
 			return err
 		}
 		if waiting == nil {
+			if tokenFile != "" {
+				if token, err = a.waitForToken(ctx, tokenFile); err != nil {
+					return err
+				}
+			}
 			if token == "" {
 				return errors.New("this node is not enrolled: get a token from an administrator and run daf-agent enroll")
 			}

@@ -15,6 +15,8 @@ All notable changes to this project are documented in this file. The format is b
   follows it and updates it. Alone nothing changes.
 - `DAF_TRUST_PROXY=true` for a controller behind one reverse proxy: the audit log and the counter of wrong passwords use
   the client's address and not the proxy's.
+- `daf-agent run` accepts `DAF_ENROLL_TOKEN_FILE` and waits until the file is there, for installations in which the token is
+  made after the agent has started.
 
 ### Changed
 

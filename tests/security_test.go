@@ -15,6 +15,8 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -294,6 +296,56 @@ func TestCertificatesAreRenewedAndRevoked(t *testing.T) {
 		t.Fatalf("%+v", n)
 	}
 	c.fake("alpha") // the name is free again, and the new node is another one
+}
+
+func TestTheAgentWaitsForItsTokenFile(t *testing.T) {
+	t.Parallel()
+	c := newCluster(t, nil)
+	n := c.prepare("alpha", "", fmt.Sprintf(mockProvider, 0))
+	file := filepath.Join(t.TempDir(), "later", "token")
+	n.env = []string{"DAF_ENROLL_TOKEN_FILE=" + file}
+	n.start("")
+	waiting := func() int { return strings.Count(n.log.String(), "waiting for the file that has the enrollment token") }
+	wait(t, 10*time.Second, "the agent to tell what it waits for", func() bool { return waiting() == 1 && strings.Contains(n.log.String(), file) })
+	if err := os.Mkdir(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, nil, 0o600); err != nil { // still being written
+		t.Fatal(err)
+	}
+	time.Sleep(1500 * time.Millisecond)
+	token := c.token("alpha")
+	if err := os.WriteFile(file, []byte(token+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c.approve("alpha")
+	n.online()
+	if waiting() != 1 {
+		t.Error("one line is enough")
+	}
+	// The members do not need the file any more.
+	n.quit()
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	log := n.log.String()
+	n.start("")
+	n.online()
+	secret := token[strings.LastIndex(token, ".")+1:]
+	if log += n.log.String(); strings.Contains(log, secret) || strings.Contains(c.logs.String(), secret) {
+		t.Error("a log shows the token")
+	}
+	if waiting() != 0 {
+		t.Error("a member waits for a token")
+	}
+
+	// A file that cannot be read is a mistake, and waiting would hide it.
+	other := c.prepare("beta", "", "")
+	other.env = []string{"DAF_ENROLL_TOKEN_FILE=" + filepath.Dir(file)}
+	other.start("")
+	if err := other.cmd.Wait(); err == nil || !strings.Contains(other.log.String(), "the enrollment token: ") {
+		t.Errorf("%v: %s", err, other.log)
+	}
 }
 
 func TestTheAgentRenewsItsCertificateDuringWork(t *testing.T) {

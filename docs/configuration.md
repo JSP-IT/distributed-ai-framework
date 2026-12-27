@@ -34,7 +34,8 @@ A shorter lease recovers sooner and is more easily fooled by a bad connection.
 | macOS | `/usr/local/etc/daf-agent/agent.yaml` | `/usr/local/var/daf-agent` |
 
 `--config` or `DAF_AGENT_CONFIG` points to another file. `DAF_CONTROLLER`, `DAF_NODE_NAME` and `DAF_DATA_DIR` replace
-values of the file, for containers. A misspelled setting is an error, never ignored.
+values of the file, for containers. `daf-agent run` takes the token of a new node from `DAF_ENROLL_TOKEN`, or from the file
+that `DAF_ENROLL_TOKEN_FILE` names; it waits for the file, and the file wins if both are set. A misspelled setting is an error, never ignored.
 
 | Setting | Default | |
 |---|---|---|

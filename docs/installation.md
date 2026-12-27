@@ -162,5 +162,10 @@ docker logs daf-agent                           # the key's fingerprint
 docker exec daf-agent daf-agent status
 ```
 
-Give the token in the variable `DAF_ENROLL_TOKEN` of your shell; it is needed only for the first start. The agent measures
-the memory of the container, not of the computer. Docker's default settings do not allow the separate network for tasks.
+Give the token in the variable `DAF_ENROLL_TOKEN` of your shell; it is needed only for the first start. When something
+else makes the token later, as in a Compose installation, set `DAF_ENROLL_TOKEN_FILE` to a file on a mounted volume: the
+agent waits until the file is there and has the token, and says so in its log. The user 65532 of the image must be able to
+read it. Delete the file when the node has joined.
+
+The agent measures the memory of the container, not of the computer. Docker's default settings do not allow the separate
+network for tasks.
