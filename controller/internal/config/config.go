@@ -1,0 +1,108 @@
+// Package config reads the controller's settings from environment variables. Every secret can also come from a file
+// with the _FILE ending, as with Docker secrets.
+package config
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config has the controller's settings.
+type Config struct {
+	DatabaseURL string
+	SecretKey   []byte
+
+	HTTPAddr  string
+	PublicURL string // the console's address in a browser; https makes the cookie secure
+	TLSCert   string // optional certificate for the console and the API
+	TLSKey    string
+
+	GRPCAddr  string
+	GRPCNames []string // names and addresses that agents use for the controller
+
+	AdminEmail    string
+	AdminPassword string
+
+	Heartbeat time.Duration
+	Lease     time.Duration
+	NodeCert  time.Duration
+
+	HistoryDays int // 0 keeps finished jobs until someone deletes them
+	MetricsDays int
+}
+
+type reader struct {
+	get  func(string) string
+	errs []error
+}
+
+func (r *reader) text(name, def string) string {
+	if v := strings.TrimSpace(r.get(name)); v != "" {
+		return v
+	}
+	return def
+}
+
+func (r *reader) secret(name string) string {
+	if f := r.get(name + "_FILE"); f != "" {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			r.errs = append(r.errs, fmt.Errorf("%s_FILE: %w", name, err))
+		}
+		return strings.TrimSpace(string(raw))
+	}
+	return strings.TrimSpace(r.get(name))
+}
+
+func (r *reader) number(name string, def, low, high int) int {
+	v := r.text(name, strconv.Itoa(def))
+	n, err := strconv.Atoi(v)
+	if err != nil || n < low || n > high {
+		r.errs = append(r.errs, fmt.Errorf("%s must be a number from %d to %d", name, low, high))
+	}
+	return n
+}
+
+// Load reads and checks the settings; get is os.Getenv.
+func Load(get func(string) string) (*Config, error) {
+	r := &reader{get: get}
+	c := &Config{
+		DatabaseURL: r.secret("DAF_DATABASE_URL"), HTTPAddr: r.text("DAF_HTTP_ADDR", "127.0.0.1:8520"),
+		PublicURL: strings.TrimRight(r.text("DAF_PUBLIC_URL", "http://localhost:8520"), "/"),
+		TLSCert:   r.text("DAF_HTTP_TLS_CERT", ""), TLSKey: r.text("DAF_HTTP_TLS_KEY", ""),
+		GRPCAddr: r.text("DAF_GRPC_ADDR", ":8521"), AdminEmail: r.text("DAF_ADMIN_EMAIL", ""), AdminPassword: r.secret("DAF_ADMIN_PASSWORD"),
+		Heartbeat:   time.Duration(r.number("DAF_HEARTBEAT_SECONDS", 5, 1, 60)) * time.Second,
+		Lease:       time.Duration(r.number("DAF_LEASE_SECONDS", 30, 3, 3600)) * time.Second,
+		NodeCert:    time.Duration(r.number("DAF_NODE_CERT_DAYS", 30, 1, 365)) * 24 * time.Hour,
+		HistoryDays: r.number("DAF_HISTORY_DAYS", 90, 0, 36500), MetricsDays: r.number("DAF_METRICS_DAYS", 14, 1, 3650),
+	}
+	for n := range strings.SplitSeq(r.text("DAF_GRPC_NAMES", "localhost,127.0.0.1"), ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			c.GRPCNames = append(c.GRPCNames, n)
+		}
+	}
+	if c.DatabaseURL == "" {
+		r.errs = append(r.errs, errors.New("DAF_DATABASE_URL is missing"))
+	}
+	key, err := base64.StdEncoding.DecodeString(r.secret("DAF_SECRET_KEY"))
+	if err != nil || len(key) != 32 {
+		r.errs = append(r.errs, errors.New("DAF_SECRET_KEY must be 32 random bytes in base64 (openssl rand -base64 32)"))
+	}
+	c.SecretKey = key
+	if u, err := url.Parse(c.PublicURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		r.errs = append(r.errs, errors.New("DAF_PUBLIC_URL must look like https://ai.example.com"))
+	}
+	if (c.TLSCert == "") != (c.TLSKey == "") {
+		r.errs = append(r.errs, errors.New("DAF_HTTP_TLS_CERT and DAF_HTTP_TLS_KEY are needed together"))
+	}
+	if c.Lease < 2*c.Heartbeat {
+		r.errs = append(r.errs, errors.New("DAF_LEASE_SECONDS must be at least twice DAF_HEARTBEAT_SECONDS"))
+	}
+	return c, errors.Join(r.errs...)
+}
