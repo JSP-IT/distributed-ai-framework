@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Distributed AI Framework",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "The integration API of the controller. Programs sign in with an API token (Authorization: Bearer daf_…) that an administrator makes in the console. The API never runs commands: a job names an approved workload and gives it data. The field x-role of an operation tells who may use it: viewer means every role, any other role means that role and admin. An auditor reads what a viewer does, and also the audit log, the users and the API tokens; it changes nothing.",
     "license": {
       "name": "Apache-2.0",
