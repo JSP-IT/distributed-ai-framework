@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-## [0.1.0] - not released yet
+## [0.1.0] - 2026-12-27
 
 First version: distributed tasks over the computers that you already have.
 
@@ -41,5 +41,5 @@ Found after the code was published and before the first release:
   an API key in a wrong place.
 - Strange numbers from `nvidia-smi` and other sources of measurements are unknown or bounded, not wrapped around.
 
-[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/commits/main
+[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/JSP-IT/distributed-ai-framework/releases/tag/v0.1.0

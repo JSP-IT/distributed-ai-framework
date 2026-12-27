@@ -12,7 +12,7 @@ First release of the Distributed AI Framework: use the computers that you alread
 
 ## Know this first
 
-- Tested on Linux x64. The programs for Linux ARM64, Raspberry Pi, macOS and Windows are built but have not been used on real devices by the maintainers. Reports are welcome.
+- Used as a whole on Linux x64 only. On Linux ARM64, macOS and Windows the tests of the agent run on GitHub's computers, but the maintainers have not used the programs there or on a Raspberry Pi. Reports are welcome.
 - Ollama, llama.cpp and the other runtimes have been tested with simulated servers, not with real models.
 - Computers work side by side on separate tasks. Their memory and graphics processors do not add up. Dividing one model between computers is only an experimental interface without an implementation.
 - One controller at a time; no single sign-on yet. See the known limits in [SECURITY.md](https://github.com/JSP-IT/distributed-ai-framework/blob/v0.1.0/SECURITY.md).
