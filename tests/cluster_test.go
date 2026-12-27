@@ -20,7 +20,7 @@ func TestABatchIsSharedByThreeWorkers(t *testing.T) {
 		t.Fatalf("%+v", j)
 	}
 	if len(j.Summary.ByNode) != 3 {
-		t.Fatalf("every worker must get a share: %v", j.Summary.ByNode)
+		t.Fatalf("every worker must get a share: %v\n%s", j.Summary.ByNode, c.why())
 	}
 	for i, r := range c.admin.results(id, "") {
 		if *r.ItemID != fmt.Sprintf("doc-%d", i) || r.Result["summary"] != fmt.Sprintf("Document number %d.", i) || !r.Mock {

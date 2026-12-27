@@ -45,9 +45,17 @@ func deviceModel() string {
 	return read("sys/class/dmi/id/product_name")
 }
 
+// memoryLimit is the limit of a container and what is used of it. The kernel counts cached files in memory.current, but
+// gives that memory back as soon as a program needs it, so it is not in use.
 func memoryLimit() (limitMB, usedMB int, ok bool) {
 	limit, ok1 := number("sys/fs/cgroup/memory.max")
 	used, ok2 := number("sys/fs/cgroup/memory.current")
+	for line := range strings.Lines(read("sys/fs/cgroup/memory.stat")) {
+		if name, value, _ := strings.Cut(strings.TrimSpace(line), " "); name == "active_file" || name == "inactive_file" {
+			cached, _ := strconv.ParseFloat(value, 64)
+			used = max(0, used-cached)
+		}
+	}
 	return int(limit / (1 << 20)), int(used / (1 << 20)), ok1 && ok2
 }
 

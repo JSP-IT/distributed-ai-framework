@@ -73,7 +73,8 @@ func TestServerWithoutSensors(t *testing.T) {
 
 func TestContainerAndAMD(t *testing.T) {
 	tree(t, map[string]string{
-		"sys/fs/cgroup/memory.max": "536870912\n", "sys/fs/cgroup/memory.current": "104857600\n",
+		"sys/fs/cgroup/memory.max": "536870912\n", "sys/fs/cgroup/memory.current": "419430400\n",
+		"sys/fs/cgroup/memory.stat":                      "anon 94371840\nfile 325058560\nshmem 10485760\ninactive_anon 0\nactive_anon 94371840\ninactive_file 209715200\nactive_file 104857600\n",
 		"sys/class/drm/card1/device/mem_info_vram_total": "17163091968\n", "sys/class/drm/card1/device/vendor": "0x1002\n", "sys/class/drm/card1/device/device": "0x73bf\n",
 	})
 	if l, u, ok := memoryLimit(); !ok || l != 512 || u != 100 {

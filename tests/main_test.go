@@ -369,7 +369,13 @@ func wait(t *testing.T, limit time.Duration, what string, ok func() bool) {
 func (k *client) finished(id string, limit time.Duration) job {
 	k.c.t.Helper()
 	var j job
-	wait(k.c.t, limit, "the end of the job", func() bool { j = k.job(id); return j.Status != "queued" && j.Status != "running" })
+	end := time.Now().Add(limit)
+	for j = k.job(id); j.Status == "queued" || j.Status == "running"; j = k.job(id) {
+		if time.Now().After(end) {
+			k.c.t.Fatalf("the job has not ended in %s: %+v\n%s", limit, j, k.c.why())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 	return j
 }
 
@@ -524,6 +530,19 @@ func (c *cluster) byName(name string) nodeView {
 		}
 	}
 	return nodeView{}
+}
+
+// why tells what the queue waits for and what the nodes say, for the message of a failed test.
+func (c *cluster) why() string {
+	c.t.Helper()
+	_, _, queue := c.admin.raw("GET", "/api/v1/queue", nil, nil)
+	var nodes struct{ Items []map[string]any }
+	c.admin.get("/api/v1/nodes?revoked=true", &nodes)
+	text := "queue: " + string(queue)
+	for _, n := range nodes.Items {
+		text += fmt.Sprintf("\n%v: %v", n["name"], n["nodeStatus"])
+	}
+	return text
 }
 
 func (n *node) view() nodeView { n.c.t.Helper(); return n.c.byName(n.name) }
