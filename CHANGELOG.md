@@ -35,6 +35,7 @@ All notable changes to this project are documented in this file. The format is b
 ### Fixed
 
 - A saved dark or light appearance is in use before the page is drawn for the first time.
+- The role of a user is readable in full also on a narrow screen, and so is the hint of the filter of the audit log.
 
 ## [0.1.0] - 2026-12-27
 
