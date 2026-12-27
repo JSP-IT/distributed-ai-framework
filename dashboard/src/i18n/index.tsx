@@ -6,8 +6,10 @@ export type Language = 'en' | 'fi';
 const texts: Record<Language, Record<Key, string>> = { en, fi };
 const saved = 'daf-language';
 
+/** Fills a text: {n} is the value, and {n|item|items} is the first word for one and the second for any other number. */
 export const t2 = (lang: Language, key: Key, values: Record<string, string | number> = {}) =>
-  texts[lang][key].replace(/\{(\w+)\}/g, (all, name: string) => String(values[name] ?? all));
+  texts[lang][key].replace(/\{(\w+)(?:\|([^|}]*)\|([^|}]*))?\}/g, (all, name: string, one?: string, many?: string) =>
+    one === undefined ? String(values[name] ?? all) : Number(values[name]) === 1 ? one : many!);
 
 function make(lang: Language) {
   const locale = lang === 'fi' ? 'fi-FI' : 'en-GB';

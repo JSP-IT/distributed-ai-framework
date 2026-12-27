@@ -7,6 +7,7 @@ import { linePath, niceMax } from '../src/charts.tsx';
 import { en } from '../src/i18n/en.ts';
 import { fi } from '../src/i18n/fi.ts';
 import { fit, layout } from '../src/topology.tsx';
+import { t2 } from '../src/i18n/index.tsx';
 import { textItems } from '../src/pages/NewJob.tsx';
 import { brief, totals } from '../src/pages/Jobs.tsx';
 
@@ -125,4 +126,11 @@ describe('the console', () => {
 it('a node name is shortened to fit its box', () => {
   expect(fit('Toimiston työasema', 176)).toBe('Toimiston työasema');
   expect(fit('Toimiston työasema', 157)).toBe('Toimiston työase…');
+});
+
+it('texts agree with the number in them', () => {
+  expect(t2('fi', 'note.tasks_recovered', { tasks: 1, node: 'A' })).toBe('1 tehtävä palasi jonoon koneelta A');
+  expect(t2('fi', 'note.tasks_recovered', { tasks: 2, node: 'A' })).toBe('2 tehtävää palasi jonoon koneelta A');
+  expect(t2('en', 'jobs.items', { n: 1 })).toBe('1 item');
+  expect(t2('en', 'jobs.items', { n: 0 })).toBe('0 items');
 });
