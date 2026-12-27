@@ -39,7 +39,8 @@ type request struct {
 	p *core.Principal
 }
 
-// Route is one operation of the API. Role is the lowest role that may use it; Public needs no sign-in.
+// Route is one operation of the API. Role is the role that it names, and core decides who has it:
+// what a viewer may do is for everyone, the rest for that role and administrators. Public needs no sign-in.
 type Route struct {
 	Method, Path, Role string
 	body               int64
@@ -265,7 +266,7 @@ func (s *Server) setCookie(w http.ResponseWriter, value string, age int) {
 
 func (s *Server) routes() []Route {
 	e := s.e
-	const viewer, operator, admin = "viewer", "operator", "admin"
+	const viewer, auditor, operator, admin = "viewer", "auditor", "operator", "admin"
 	return []Route{
 		// Health and description
 		{Method: "GET", Path: "/healthz", Role: Public, do: func(*request) (any, error) { return map[string]string{"status": "ok"}, nil }},
@@ -501,14 +502,14 @@ func (s *Server) routes() []Route {
 		{Method: "POST", Path: "/api/v1/notifications/{id}/acknowledge", Role: operator, do: func(r *request) (any, error) {
 			return done(e.Acknowledge(r.Context(), r.p.Actor, r.PathValue("id")))
 		}},
-		{Method: "GET", Path: "/api/v1/audit", Role: admin, do: func(r *request) (any, error) {
+		{Method: "GET", Path: "/api/v1/audit", Role: auditor, do: func(r *request) (any, error) {
 			n, err := r.number("limit", 100, 1, 500)
 			if err != nil {
 				return nil, err
 			}
-			return items(e.AuditLog(r.Context(), r.q("action"), r.q("after"), n))
+			return items(e.AuditLog(r.Context(), r.p, r.q("action"), r.q("after"), n))
 		}},
-		{Method: "GET", Path: "/api/v1/users", Role: admin, do: func(r *request) (any, error) { return items(e.Users(r.Context())) }},
+		{Method: "GET", Path: "/api/v1/users", Role: auditor, do: func(r *request) (any, error) { return items(e.Users(r.Context())) }},
 		{Method: "POST", Path: "/api/v1/users", Role: admin, do: func(r *request) (any, error) {
 			var n core.NewUser
 			if err := r.read(&n); err != nil {
@@ -524,7 +525,7 @@ func (s *Server) routes() []Route {
 			}
 			return done(e.ChangeUser(r.Context(), r.p.Actor, r.PathValue("id"), c))
 		}},
-		{Method: "GET", Path: "/api/v1/tokens", Role: admin, do: func(r *request) (any, error) { return items(e.APITokens(r.Context())) }},
+		{Method: "GET", Path: "/api/v1/tokens", Role: auditor, do: func(r *request) (any, error) { return items(e.APITokens(r.Context())) }},
 		{Method: "POST", Path: "/api/v1/tokens", Role: admin, do: func(r *request) (any, error) {
 			var n core.NewAPIToken
 			if err := r.read(&n); err != nil {

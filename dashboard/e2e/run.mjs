@@ -156,6 +156,20 @@ try {
     await other.context().close();
   });
 
+  await step('an auditor reads the administration, and nothing can be changed', async () => {
+    await cluster.api('POST', '/users', { email: 'auditor@example.com', displayName: 'Auditor', role: 'auditor', password: 'a long password' });
+    const other = watch(await (await browser.newContext({ locale: 'en-GB' })).newPage());
+    await signIn(other, 'auditor@example.com', 'a long password');
+    await other.getByRole('link', { name: 'Users and tokens' }).click();
+    await other.getByRole('cell', { name: 'viewer@example.com' }).waitFor();
+    assert.equal(await other.getByRole('main').locator('button, select, input, summary').count(), 0);
+    await other.getByRole('link', { name: 'Audit log' }).click();
+    await other.getByRole('cell', { name: 'enrollment.approve' }).first().waitFor();
+    await other.goto(`${cluster.url}/enrollment`);
+    await other.getByRole('heading', { level: 1, name: 'Overview' }).waitFor();
+    await other.context().close();
+  });
+
   await step('every page works in Finnish, in the dark and on a phone', async () => {
     await page.goto(`${cluster.url}/profile`);
     await page.getByRole('button', { name: 'Suomi' }).click();

@@ -55,27 +55,33 @@ const node = {
   capabilities: { os: { family: 'linux', name: 'Debian', version: '13', kernel: '6' }, cpu: { arch: 'arm64', model: '', logicalCores: 4 }, memoryTotalMb: 4096, handlers: [], runtimes: [] },
   limits: { maxConcurrentTasks: 2 }, nodeStatus: { accepting: true, reasons: [], cpuPercent: 40, memoryAvailableMb: 2048, health: 'healthy' },
 };
-const answers = (role: string): Record<string, unknown> => ({
-  '/me': { id: 'u', name: 'user:a@example.com', displayName: 'Aino', email: 'a@example.com', role, language: 'en', maxClassification: 'internal' },
+const answers = (role: string, language = 'en'): Record<string, unknown> => ({
+  '/me': { id: 'u', name: 'user:a@example.com', displayName: 'Aino', email: 'a@example.com', role, language, maxClassification: 'internal' },
   '/overview': { nodes: { total: 1, online: 1, accepting: 1 }, resources: { cpuCores: 4, cpuPercent: 40, memoryTotalMb: 4096, memoryAvailableMb: 2048, gpus: 0, gpuMemoryMb: 0, slots: 2, runningTasks: 1 }, tasks: { queued: 0, blocked: 0, running: 1 }, jobs: { open: 1, succeeded: 0, partial: 0, failed: 0 }, openNotifications: 3, pendingEnrollments: 0 },
   '/nodes': { items: [node] },
   '/nodes/n1': node,
+  '/users': { items: [{ id: 'x', email: 'b@example.com', displayName: 'Bo', role: 'operator', language: 'en', disabled: false, createdAt: '2026-12-01T10:00:00Z', lastLoginAt: null }] },
+  '/tokens': { items: [{ id: 'k', name: 'ci', role: 'operator', maxClassification: 'internal', createdBy: 'user:a@example.com', createdAt: '2026-12-01T10:00:00Z', expiresAt: null, lastUsedAt: null, revokedAt: null }] },
+  '/audit': { items: [{ id: 'l', at: '2026-12-01T10:00:00Z', actor: 'user:a@example.com', action: 'login', target: 'u', detail: {}, address: '127.0.0.1' }] },
 });
 
 describe('the console', () => {
   let calls: { method: string; path: string; body?: string }[];
   let role: string | null;
+  let language: string;
   beforeEach(() => {
     calls = [];
     role = 'admin';
+    language = 'en';
     vi.stubGlobal('EventSource', class { addEventListener() {} close() {} });
     vi.stubGlobal('scrollTo', () => {});
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       const path = url.replace('/api/v1', '');
       calls.push({ method: init.method!, path, ...(init.body ? { body: init.body as string } : {}) });
       if (!role) return Response.json({ code: 'unauthenticated', detail: 'sign in' }, { status: 401 });
+      if (path === '/me' && init.method === 'PATCH') language = (JSON.parse(init.body as string) as { language: string }).language;
       if (init.method !== 'GET') return new Response(null, { status: 204 });
-      return Response.json(answers(role)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
+      return Response.json(answers(role, language)[path.split('?')[0]!] ?? { items: [], throughput: [], workloads: [], nodes: [] });
     });
   });
   afterEach(() => {
@@ -103,6 +109,35 @@ describe('the console', () => {
     expect(menu.queryByText('Audit log')).toBeNull();
     expect(menu.getByText('3')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'New job' })).toBeNull();
+  });
+
+  it('shows an auditor the administration without anything to change', async () => {
+    role = 'auditor';
+    open('/access');
+    const users = within(await screen.findByRole('region', { name: 'Users' }));
+    expect(users.getByText('b@example.com')).toBeTruthy();
+    expect(users.getByText('Operator')).toBeTruthy();
+    const tokens = within(await screen.findByRole('region', { name: 'API tokens' }));
+    expect(tokens.getByText('ci')).toBeTruthy();
+    const page = within(screen.getByRole('main'));
+    for (const kind of ['button', 'combobox', 'textbox', 'group']) expect(page.queryAllByRole(kind), kind).toEqual([]);
+    const menu = within(screen.getByRole('navigation'));
+    expect(menu.queryByText('Enrollment')).toBeNull();
+    fireEvent.click(menu.getByText('Audit log'));
+    expect(await screen.findByText('login')).toBeTruthy();
+    for (const [link, button] of [['Jobs', 'New job'], ['Nodes', 'Add a node']] as const) {
+      fireEvent.click(menu.getByRole('link', { name: link }));
+      await screen.findByRole('heading', { level: 1, name: link });
+      expect(screen.queryByRole('link', { name: button })).toBeNull();
+    }
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+  });
+
+  it.each(['viewer', 'auditor'])('gives a node page of a %s no actions', async (r) => {
+    role = r;
+    open('/nodes/n1');
+    await screen.findByRole('heading', { level: 1, name: 'worker-1' });
+    for (const name of ['Pause', 'Emergency stop', 'Save']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
 
   it('asks before an emergency stop', async () => {

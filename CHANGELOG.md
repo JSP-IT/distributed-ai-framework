@@ -6,6 +6,18 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Role `auditor`**, for people and API tokens: reads what a viewer does, and also the audit log, the users and the API
+  tokens without their secrets. It changes nothing. The first start updates the database; version 0.1.0 does not open it
+  after that, so make a backup first.
+
+### Changed
+
+- In the audit log, the name and the classification of a job whose data the reader may not see are left out. This concerns
+  also an `admin` token whose highest classification is below the job's.
+- The Finnish names of the roles are now Lukija, Auditoija, Käyttäjä and Ylläpitäjä.
+
 ## [0.1.0] - 2026-12-27
 
 First version: distributed tasks over the computers that you already have.

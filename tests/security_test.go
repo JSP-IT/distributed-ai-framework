@@ -374,6 +374,8 @@ func TestAResultMustFitItsSchema(t *testing.T) {
 
 // --- People and programs --------------------------------------------------------------------------------------------------
 
+// Goes through every operation of the contract with every role, as a program and as a person, so that a new operation
+// cannot be forgotten.
 func TestEveryOperationChecksTheRole(t *testing.T) {
 	t.Parallel()
 	c := newCluster(t, nil)
@@ -383,8 +385,26 @@ func TestEveryOperationChecksTheRole(t *testing.T) {
 	if err := json.Unmarshal(api.OpenAPI, &doc); err != nil {
 		t.Fatal(err)
 	}
-	rank := map[string]int{"public": 0, "viewer": 1, "operator": 2, "admin": 3}
-	callers := map[string]*client{"public": {c: c}, "viewer": c.apiToken("v", "viewer", "internal"), "operator": c.apiToken("o", "operator", "internal"), "admin": c.apiToken("a", "admin", "internal")}
+	// Who may use an operation that names a role. The auditor is beside the operator, not below it.
+	allowed := map[string][]string{
+		"public": {"public", "viewer", "auditor", "operator", "admin"}, "viewer": {"viewer", "auditor", "operator", "admin"},
+		"auditor": {"auditor", "admin"}, "operator": {"operator", "admin"}, "admin": {"admin"},
+	}
+	own := []string{"POST /api/v1/auth/logout", "PATCH /api/v1/me"} // the only changes that every role may make
+	auditorReads := []string{}
+	type caller struct {
+		role   string
+		person bool
+		*client
+	}
+	callers := []caller{{"public", false, &client{c: c}}}
+	for _, role := range []string{"viewer", "auditor", "operator", "admin"} {
+		person := c.admin
+		if role != "admin" {
+			person = c.user(role)
+		}
+		callers = append(callers, caller{role, false, c.apiToken("t-"+role, role, "internal")}, caller{role, true, person})
+	}
 	fill := strings.NewReplacer("{id}", "00000000-0000-7000-8000-000000000000", "{name}", "none", "{version}", "1.0.0")
 	n := 0
 	for path, ops := range doc.Paths {
@@ -401,33 +421,134 @@ func TestEveryOperationChecksTheRole(t *testing.T) {
 			if op.Role == "" {
 				op.Role = "public"
 			}
-			for caller, k := range callers {
-				if path == "/api/v1/events" && caller != "public" {
-					continue // it does not end; TestEventsAndMetrics reads it
-				}
+			name := method + " " + path
+			if method != "GET" && (op.Role == "viewer" || op.Role == "auditor") && !slices.Contains(own, name) {
+				t.Errorf("%s changes something, and its role is %s", name, op.Role)
+			}
+			if op.Role == "auditor" {
+				auditorReads = append(auditorReads, path)
+			}
+			for _, k := range callers {
 				var body any
 				if method != "GET" && method != "DELETE" {
 					body = m{}
 				}
-				got, _, _ := k.raw(method, fill.Replace(path), body, nil)
+				caller := k.client
+				if k.person && name == own[0] {
+					caller = c.login(k.role+"@example.com", password) // signing out ends this session only
+				}
+				var got int
+				if path == "/api/v1/events" {
+					got = caller.opens(path)
+				} else {
+					got, _, _ = caller.raw(method, fill.Replace(path), body, nil)
+				}
 				switch {
-				case method == "PATCH" && path == "/api/v1/me" && caller != "public":
+				case name == own[1] && k.role != "public" && !k.person:
 					if got != 403 {
 						t.Errorf("a token has no profile to change: %d", got)
 					}
-				case rank[caller] >= rank[op.Role]:
+				case slices.Contains(allowed[op.Role], k.role):
 					if got == 403 || (got == 401 && path != "/api/v1/auth/login") {
-						t.Errorf("%s %s as %s: %d, must be allowed", method, path, caller, got)
+						t.Errorf("%s as %s: %d, must be allowed", name, k.role, got)
 					}
-				case caller == "public" && got != 401, caller != "public" && got != 403:
-					t.Errorf("%s %s as %s: %d, must be refused", method, path, caller, got)
+				case k.role == "public" && got != 401, k.role != "public" && got != 403:
+					t.Errorf("%s as %s: %d, must be refused", name, k.role, got)
 				}
 				n++
 			}
 		}
 	}
-	if n < 200 {
+	if slices.Sort(auditorReads); !slices.Equal(auditorReads, []string{"/api/v1/audit", "/api/v1/tokens", "/api/v1/users"}) {
+		t.Errorf("an auditor reads also %v", auditorReads)
+	}
+	if n < 400 {
 		t.Fatalf("only %d combinations", n)
+	}
+}
+
+// opens gives the status of an answer that does not end.
+func (k *client) opens(path string) int {
+	k.c.t.Helper()
+	ctx, cancel := context.WithTimeout(k.c.t.Context(), 10*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", k.c.url+path, nil)
+	if k.cookie != nil {
+		req.AddCookie(k.cookie)
+	}
+	if k.token != "" {
+		req.Header.Set("Authorization", "Bearer "+k.token)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		k.c.t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	return res.StatusCode
+}
+
+func TestAnAuditorReadsTheAdministration(t *testing.T) {
+	t.Parallel()
+	c := newCluster(t, nil)
+	job := summarize(1)
+	job["name"], job["classification"] = "salaries", "confidential"
+	hidden := c.admin.submit(job)
+	open := c.admin.submit(summarize(1))
+	for _, k := range []*client{c.user("auditor"), c.apiToken("auditing", "auditor", "internal")} {
+		var me struct{ Role, MaxClassification string }
+		if k.get("/api/v1/me", &me); me.Role != "auditor" || me.MaxClassification != "internal" {
+			t.Errorf("%+v", me)
+		}
+		k.get("/api/v1/jobs/"+open, nil)
+		k.do("GET", "/api/v1/jobs/"+hidden, nil, 404, nil)
+		for path, want := range map[string]string{"/api/v1/users": adminEmail, "/api/v1/tokens": `"auditing"`, "/api/v1/audit": "user.create"} {
+			code, _, raw := k.raw("GET", path, nil, nil)
+			if code != 200 || !strings.Contains(string(raw), want) {
+				t.Errorf("%s: %d without %s", path, code, want)
+			}
+			for _, secret := range []string{"argon2id", "hash", "salaries", "confidential", password} {
+				if strings.Contains(strings.ToLower(string(raw)), secret) {
+					t.Errorf("%s shows %q", path, secret)
+				}
+			}
+		}
+		var log struct {
+			Items []struct {
+				Target string
+				Detail m
+			}
+		}
+		k.get("/api/v1/audit?action=job.submit", &log)
+		seen := map[string]m{}
+		for _, e := range log.Items {
+			seen[e.Target] = e.Detail
+		}
+		if len(seen[hidden]) != 1 || seen[hidden]["withheld"] != true || seen[open]["name"] != "summaries" {
+			t.Errorf("the line of the hidden job stays without its details: %v", seen)
+		}
+	}
+	if _, _, raw := c.admin.raw("GET", "/api/v1/audit?action=job.submit", nil, nil); !strings.Contains(string(raw), "salaries") {
+		t.Error("an administrator sees the details")
+	}
+}
+
+// A database of version 0.1.0 keeps its people and tokens, and takes the new role.
+func TestTheFirstVersionsDatabaseIsUpdated(t *testing.T) {
+	t.Parallel()
+	c := newCluster(t, nil)
+	token := c.apiToken("old", "operator", "internal")
+	c.stop()
+	if _, err := c.db().Exec(t.Context(), `delete from schema_migrations where name = '0002_auditor';
+		alter table users drop constraint users_role_check, add constraint users_role_check check (role in ('admin', 'operator', 'viewer'));
+		alter table api_tokens drop constraint api_tokens_role_check, add constraint api_tokens_role_check check (role in ('admin', 'operator', 'viewer'))`); err != nil {
+		t.Fatal(err)
+	}
+	c.start()
+	c.admin.get("/api/v1/me", nil)
+	token.get("/api/v1/me", nil)
+	c.user("auditor").get("/api/v1/audit", nil)
+	if c.count(`select count(*) from users where role = 'admin'`) != 1 {
+		t.Error("the administrator is still one")
 	}
 }
 

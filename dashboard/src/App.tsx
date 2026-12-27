@@ -20,10 +20,14 @@ import { AccessPage, ProfilePage } from './pages/Access.tsx';
 
 const MeContext = createContext<Me | null>(null);
 
-/** The signed-in person and what the role lets them do. The controller checks the same again. */
+/**
+ * The signed-in person and what the role lets them do. The controller checks the same again. The roles are not steps of
+ * a ladder: an auditor reads the administration but does nothing that an operator does.
+ */
 export function useMe() {
   const me = useContext(MeContext)!;
-  return { me, operator: me.role !== 'viewer', admin: me.role === 'admin' };
+  const admin = me.role === 'admin';
+  return { me, operator: admin || me.role === 'operator', auditor: admin || me.role === 'auditor', admin };
 }
 
 export function App() {
@@ -50,15 +54,15 @@ function Gate() {
   );
 }
 
-const menu: { title: Key; items: [string, Key, 'admin'?][] }[] = [
+const menu: { title: Key; items: [string, Key, ('admin' | 'auditor')?][] }[] = [
   { title: 'nav.cluster', items: [['/', 'nav.overview'], ['/nodes', 'nav.nodes'], ['/enrollment', 'nav.enrollment', 'admin'], ['/models', 'nav.models']] },
   { title: 'nav.work', items: [['/jobs', 'nav.jobs'], ['/queue', 'nav.queue'], ['/history', 'nav.history'], ['/performance', 'nav.performance'], ['/workloads', 'nav.workloads']] },
-  { title: 'nav.administration', items: [['/notifications', 'nav.notifications'], ['/access', 'nav.access', 'admin'], ['/audit', 'nav.audit', 'admin']] },
+  { title: 'nav.administration', items: [['/notifications', 'nav.notifications'], ['/access', 'nav.access', 'auditor'], ['/audit', 'nav.audit', 'auditor']] },
 ];
 
 function Layout() {
   const { t } = useI18n();
-  const { me, admin } = useMe();
+  const { me, ...may } = useMe();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
@@ -83,7 +87,7 @@ function Layout() {
             <div key={g.title}>
               <h2>{t(g.title)}</h2>
               <ul>
-                {g.items.filter(([, , role]) => !role || admin).map(([to, label]) => (
+                {g.items.filter(([, , role]) => !role || may[role]).map(([to, label]) => (
                   <li key={to}>
                     <NavLink to={to} end={to === '/'}>
                       {t(label)}
@@ -106,7 +110,7 @@ function Layout() {
 }
 
 function Pages() {
-  const { admin, operator } = useMe();
+  const { admin, auditor, operator } = useMe();
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -125,8 +129,8 @@ function Pages() {
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         {admin && <Route path="enrollment" element={<EnrollmentPage />} />}
-        {admin && <Route path="access" element={<AccessPage />} />}
-        {admin && <Route path="audit" element={<AuditPage />} />}
+        {auditor && <Route path="access" element={<AccessPage />} />}
+        {auditor && <Route path="audit" element={<AuditPage />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
