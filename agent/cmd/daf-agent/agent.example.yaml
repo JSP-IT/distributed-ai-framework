@@ -1,0 +1,74 @@
+# Configuration of the node agent. It belongs to the owner of this computer: the controller cannot change it, and it can
+# only make the limits below stricter. Changes under "limits" take effect within a second; the others need a restart.
+
+# The controller's address for agents (gRPC over mutual TLS). The agent opens the connection; this computer needs no open
+# ports.
+controller: controller.example.com:8521
+
+# The name in the console. The computer's own name is used when this is missing.
+# name: workstation-1
+
+# standard:    tasks as the limits allow
+# lightweight: for small computers such as a Raspberry Pi: one task at a time, fewer measurements
+# monitor:     reports its state and takes no tasks
+mode: standard
+
+# The agent does nothing before the owner of this computer agrees. Write who agreed.
+consent:
+  accepted: false
+  by: ""
+
+# Labels that jobs can ask for.
+labels: {}
+#  site: office
+
+limits:
+  maxCpuPercent: 80         # no new tasks while the whole computer uses more than this
+  # maxMemoryMb: 4096       # for the task processes together; half of the memory when missing
+  # maxConcurrentTasks: 2   # half of the processors, at most 4, when missing
+  allowGpu: false           # true lets the AI runtime use the graphics processor
+  idleOnly: false           # true: only when nobody uses the computer
+  idleMinutes: 10
+  allowOnBattery: false     # true lets a computer work on battery, down to minBatteryPercent
+  minBatteryPercent: 30
+  maxTemperatureC: 85       # 0: no limit. Only where the computer tells its temperature
+  maxNetworkMbPerDay: 0     # 0: no limit
+  # allowedCategories: [language, documents, embeddings, combine]   # all of them when missing
+  maxClassification: internal   # public, internal, confidential or restricted
+  schedule: []              # empty: always. The computer's local time
+  #  - days: [mon, tue, wed, thu, fri]
+  #    from: "18:00"
+  #    to: "07:00"
+
+# true refuses all tasks when the operating system cannot cut them off from the network (Linux only).
+requireNetworkIsolation: false
+
+# A JSON file of another program that measures the battery, for devices whose battery the system does not see.
+# batteryFile: /run/daf-agent/battery.json
+
+# AI runtimes that this computer may use. The agent looks for no others.
+providers: []
+#  - id: ollama
+#    type: ollama
+#    url: http://127.0.0.1:11434
+#
+#  - id: llama-server
+#    type: llamacpp
+#    url: http://127.0.0.1:8080/v1
+#    models:                        # tells what each model does, when its name does not
+#      - name: my-model
+#        capabilities: [generate]
+#
+#  - id: python-embeddings
+#    type: openai                   # any server with OpenAI-compatible paths
+#    url: http://127.0.0.1:8090/v1
+#
+#  - id: cloud                      # sends data outside: only for jobs that allow it
+#    type: openai
+#    url: https://api.example.com/v1
+#    external: true
+#    maxClassification: public
+#    apiKeyFile: /etc/daf-agent/cloud-key
+#
+#  - id: mock                       # answers with simple rules, for tests and demonstrations only
+#    type: mock
