@@ -54,6 +54,8 @@ func TestConsoleFiles(t *testing.T) {
 		{"GET", "/index.html", 404, "", ""},
 		{"GET", "/assets/app-1.js", 200, "1", "public, max-age=31536000, immutable"},
 		{"GET", "/assets/old.js", 404, "", ""},
+		{"GET", "/old.svg", 404, "", ""},
+		{"GET", "/workloads/text.summarize/1.0.0", 200, "<!doctype html>", "no-cache"},
 		{"GET", "/favicon.svg", 200, "<svg/>", ""},
 		{"GET", "/.gitkeep", 404, "", ""},
 		{"POST", "/", 405, "", ""},

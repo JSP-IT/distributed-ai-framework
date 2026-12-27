@@ -21,7 +21,7 @@ export function NoteText({ note }: { note: Notification }) {
 }
 
 export function NotificationsPage() {
-  const { t } = useI18n();
+  const { t, who } = useI18n();
   const { operator } = useMe();
   const [open, setOpen] = useState(true);
   const list = useList<Notification>(`/notifications?open=${open}&limit=100`);
@@ -37,7 +37,7 @@ export function NotificationsPage() {
             {items.map((n) => (
               <li key={n.id}>
                 <NoteText note={n} />
-                {n.acknowledgedAt ? <span className="hint">{t('notifications.seen', { by: n.acknowledgedBy })}</span> : operator && <button type="button" onClick={() => one.mutate(n.id)}>{t('notifications.one')}</button>}
+                {n.acknowledgedAt ? <span className="hint">{t('notifications.seen', { by: who(n.acknowledgedBy) })}</span> : operator && <button type="button" onClick={() => one.mutate(n.id)}>{t('notifications.one')}</button>}
               </li>
             ))}
           </ul>
@@ -48,7 +48,7 @@ export function NotificationsPage() {
 }
 
 export function AuditPage() {
-  const { t, time } = useI18n();
+  const { t, time, who } = useI18n();
   const [action, setAction] = useState('');
   const [after, setAfter] = useState<string[]>([]);
   const size = 50;
@@ -62,7 +62,7 @@ export function AuditPage() {
           <Table label={t('nav.audit')} head={[t('common.time'), t('audit.actor'), t('audit.action'), t('audit.target'), t('audit.detail')]}>
             {items.map((a) => (
               <tr key={a.id}>
-                <td>{time(a.at)}</td><td>{a.actor}<span className="hint">{a.address}</span></td><td><code>{a.action}</code></td><td className="wrap">{a.target}</td>
+                <td>{time(a.at)}</td><td>{who(a.actor)}<span className="hint">{a.address}</span></td><td><code>{a.action}</code></td><td className="wrap">{a.target}</td>
                 <td className="wrap">{Object.entries(a.detail ?? {}).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(', ')}</td>
               </tr>
             ))}

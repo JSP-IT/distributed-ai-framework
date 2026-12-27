@@ -199,7 +199,7 @@ export const Json = ({ value }: { value: unknown }) => <pre className="json" tab
 export function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
     <dl className="facts">
-      {items.filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => (
+      {items.filter(([, v]) => v !== null && v !== undefined && v !== false && v !== '').map(([k, v]) => (
         <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
       ))}
     </dl>

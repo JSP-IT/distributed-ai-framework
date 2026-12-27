@@ -160,6 +160,10 @@ func (e *Engine) Decide(ctx context.Context, a Actor, id string, approve bool) (
 		if status != "pending" {
 			return problem(409, "decided", "the request has already been decided")
 		}
+		if _, err := tx.Exec(ctx, `update notifications set acknowledged_by = $1, acknowledged_at = now()
+			where kind = 'enrollment_waiting' and acknowledged_at is null and params->>'node' = $2`, a.Name, name); err != nil {
+			return err
+		}
 		if !approve {
 			if _, err := tx.Exec(ctx, `update enrollments set status = 'rejected', decided_by = $2, decided_at = now() where id = $1`, id, a.Name); err != nil {
 				return err
@@ -186,7 +190,7 @@ func (e *Engine) Decide(ctx context.Context, a Actor, id string, approve bool) (
 		return audit(ctx, tx, a, "enrollment.approve", id, map[string]any{"node": name, "nodeId": nodeID})
 	})
 	if err == nil {
-		e.Publish("enrollments", "nodes")
+		e.Publish("enrollments", "nodes", "notifications")
 	}
 	return nodeID, err
 }

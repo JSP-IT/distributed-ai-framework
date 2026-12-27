@@ -116,7 +116,8 @@ func errf(retry bool, format string, a ...any) error {
 	return &Error{fmt.Sprintf(format, a...), retry}
 }
 
-// New checks the configuration and makes the provider. The count function gets the bytes of every request and response.
+// New checks the configuration and makes the provider. The count function gets the bytes that
+// go to and come from providers on other computers.
 func New(c Config, count func(int)) (Provider, error) {
 	if c.ID == "" {
 		return nil, errors.New("a provider needs an id")
@@ -196,7 +197,7 @@ func newClient(c Config, count func(int)) (*client, error) {
 			return nil
 		}
 	}
-	if count == nil {
+	if count == nil || onThisComputer(u.Hostname()) {
 		count = func(int) {}
 	}
 	return &client{
@@ -207,6 +208,14 @@ func newClient(c Config, count func(int)) (*client, error) {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}, nil
+}
+
+// onThisComputer: such traffic does not use the network, so the owner's limit does not concern it.
+func onThisComputer(host string) bool {
+	if a, err := netip.ParseAddr(host); err == nil {
+		return a.IsLoopback()
+	}
+	return strings.EqualFold(host, "localhost")
 }
 
 func (c *client) call(ctx context.Context, method, path string, in, out any) error {

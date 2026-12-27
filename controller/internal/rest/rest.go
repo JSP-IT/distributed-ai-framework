@@ -682,8 +682,9 @@ func consoleHandler(files fs.FS) http.Handler {
 			server.ServeHTTP(w, r)
 			return
 		}
-		// Every page of the console is the same document; a missing file is an error.
-		if strings.HasPrefix(name, "assets/") || strings.Contains(name[strings.LastIndex(name, "/")+1:], ".") {
+		// Every page of the console is the same document; a missing file is an error. Files are in the root and in assets;
+		// a dot further down belongs to a page, such as /workloads/text.summarize/1.0.0.
+		if strings.HasPrefix(name, "assets/") || (!strings.Contains(name, "/") && strings.Contains(name, ".")) {
 			http.NotFound(w, r)
 			return
 		}

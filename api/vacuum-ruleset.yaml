@@ -1,0 +1,5 @@
+# The recommended OpenAPI rules of vacuum (or Spectral), with one exception.
+extends: [[spectral:oas, recommended]]
+rules:
+  # Wants an example for every single property. The tests check the real answers of the controller against the document.
+  oas3-missing-example: off

@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/index.tsx';
 import { Card, ConfirmButton, Failure, Field, Loaded, Page, Secret, Status, Table } from '../ui.tsx';
 
 export function EnrollmentPage() {
-  const { t, time, size } = useI18n();
+  const { t, time, size, who } = useI18n();
   const requests = useList<Enrollment>('/enrollment/requests');
   const tokens = useList<EnrollmentToken>('/enrollment/tokens');
   const [label, setLabel] = useState('');
@@ -68,7 +68,7 @@ export function EnrollmentPage() {
               <Table label={t('enrollment.tokens')} head={[t('enrollment.label'), t('common.status'), t('common.created'), t('enrollment.expires'), '']}>
                 {list.map((k) => (
                   <tr key={k.id}>
-                    <td>{k.label}</td><td>{t(`token.${state(k)}`)}</td><td>{time(k.createdAt)}<span className="hint">{k.createdBy}</span></td><td>{time(k.expiresAt)}</td>
+                    <td>{k.label}</td><td>{t(`token.${state(k)}`)}</td><td>{time(k.createdAt)}<span className="hint">{who(k.createdBy)}</span></td><td>{time(k.expiresAt)}</td>
                     <td>{state(k) === 'valid' && <ConfirmButton label={t('common.revoke')} text={t('enrollment.revoke_text', { label: k.label })} onYes={() => drop.mutate(k.id)} />}</td>
                   </tr>
                 ))}
@@ -79,7 +79,7 @@ export function EnrollmentPage() {
         {decided.length > 0 && (
           <Card title={t('enrollment.decided')} wide>
             <Table label={t('enrollment.decided')} head={[t('nodes.node'), t('common.status'), t('enrollment.decided_by'), t('common.time')]}>
-              {decided.slice(0, 20).map((r) => <tr key={r.id}><td>{r.nodeName}</td><td><Status value={r.status} /></td><td>{r.decidedBy}</td><td>{time(r.decidedAt)}</td></tr>)}
+              {decided.slice(0, 20).map((r) => <tr key={r.id}><td>{r.nodeName}</td><td><Status value={r.status} /></td><td>{who(r.decidedBy)}</td><td>{time(r.decidedAt)}</td></tr>)}
             </Table>
           </Card>
         )}

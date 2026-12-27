@@ -39,10 +39,15 @@ func TestOllama(t *testing.T) {
 		"/api/embed":   `{"embeddings":[[0.1,0.2]],"prompt_eval_count":3}`,
 	}, &seen)
 	bytes := 0
-	p, err := New(Config{ID: "o", Type: "ollama", URL: s.URL}, func(n int) { bytes += n })
+	count := func(n int) { bytes += n }
+	p, err := New(Config{ID: "o", Type: "ollama", URL: s.URL}, count)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := p.Probe(t.Context()); err != nil || bytes != 0 {
+		t.Fatal("traffic inside the computer is not network traffic", bytes, err)
+	}
+	p.(*ollama).count = count // as for a provider on another computer
 	st, err := p.Probe(t.Context())
 	if err != nil || st.Version != "0.20.1" || len(st.Models) != 2 || st.Models[0].SizeMB != 777 ||
 		st.Models[0].Capabilities[0] != Generate || st.Models[1].Capabilities[0] != Embed {
@@ -151,5 +156,13 @@ func TestMockIsDeterministic(t *testing.T) {
 	}
 	if _, err := m.Generate(t.Context(), GenerateRequest{Model: "gpt"}); err == nil {
 		t.Fatal("the mock must not pretend to be another model")
+	}
+}
+
+func TestOnThisComputer(t *testing.T) {
+	for host, want := range map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true, "192.168.1.5": false, "gpu.example.com": false, "localhost.example.com": false} {
+		if onThisComputer(host) != want {
+			t.Error(host)
+		}
 	}
 }

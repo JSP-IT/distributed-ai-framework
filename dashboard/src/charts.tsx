@@ -22,7 +22,8 @@ interface Props {
   days?: boolean;
 }
 
-function useWidth() {
+/** The width of an element, also after it changes. */
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(560);
   useEffect(() => {

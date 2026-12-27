@@ -15,7 +15,7 @@ export function WorkloadsPage() {
       <p className="quiet-text">{t('workloads.note')}</p>
       <Loaded query={{ data: list.items, error: list.error }}>
         {(items) => (
-          <Table label={t('nav.workloads')} head={[t('workloads.workload'), t('workloads.version'), t('common.status'), t('workloads.category'), t('models.can')]}>
+          <Table label={t('nav.workloads')} head={[t('workloads.workload'), t('workloads.version'), t('common.status'), t('workloads.category'), t('models.model')]}>
             {items.map((w) => {
               const d = def(w);
               return (

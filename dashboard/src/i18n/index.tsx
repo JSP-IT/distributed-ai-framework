@@ -22,6 +22,8 @@ function make(lang: Language) {
       return k in en ? t(k as Key) : code;
     },
     number,
+    /** Who did something: a person by the email address, a program by the name of its token. */
+    who: (actor: string) => (actor.startsWith('user:') ? actor.slice(5) : actor.startsWith('token:') ? t('common.by_token', { name: actor.slice(6) }) : actor),
     percent: (n: number) => `${number(n)} %`,
     /** Megabytes as people read them. */
     size: (mb: number) => (mb >= 1024 ? `${number(mb / 1024, mb >= 10_240 ? 0 : 1)} ${lang === 'fi' ? 'Gt' : 'GB'}` : `${number(mb)} ${lang === 'fi' ? 'Mt' : 'MB'}`),

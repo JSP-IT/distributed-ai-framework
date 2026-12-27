@@ -29,12 +29,14 @@ describe('small calculations', () => {
     expect(linePath([[0, 1], [1, 2], null, [3, 4]])).toBe('M0.0 1.0L1.0 2.0M3.0 4.0');
   });
   it('places nodes in rows without overlaps', () => {
-    const { places, height } = layout(9, 760);
-    for (const [i, a] of places.entries()) {
-      expect(a.x).toBeGreaterThanOrEqual(0);
-      expect(a.x + 168).toBeLessThanOrEqual(760);
-      expect(a.y + 58).toBeLessThanOrEqual(height);
-      for (const b of places.slice(i + 1)) expect(Math.abs(a.x - b.x) >= 168 || Math.abs(a.y - b.y) >= 58).toBe(true);
+    for (const width of [760, 330]) {
+      const { w, places, height } = layout(9, width);
+      for (const [i, a] of places.entries()) {
+        expect(a.x).toBeGreaterThanOrEqual(0);
+        expect(a.x + w).toBeLessThanOrEqual(width);
+        expect(a.y + 58).toBeLessThanOrEqual(height);
+        for (const b of places.slice(i + 1)) expect(Math.abs(a.x - b.x) >= w || Math.abs(a.y - b.y) >= 58).toBe(true);
+      }
     }
   });
   it('makes items of texts', () => {

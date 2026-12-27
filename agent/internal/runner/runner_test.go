@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -136,7 +137,9 @@ func TestUnknownHandlersDoNotRun(t *testing.T) {
 }
 
 func TestAnUnusableTemporaryFolderIsNoticedAtTheStart(t *testing.T) {
-	t.Setenv("TMPDIR", "/does/not/exist")
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} { // Windows uses the last two
+		t.Setenv(name, filepath.Join(t.TempDir(), "missing"))
+	}
 	if _, err := New(); err == nil || !strings.Contains(err.Error(), "temporary") {
 		t.Fatal(err)
 	}

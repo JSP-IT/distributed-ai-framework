@@ -22,6 +22,7 @@ export const fi: Record<Key, string> = {
   'nav.profile': 'Omat asetukset',
   'nav.logout': 'Kirjaudu ulos',
   'nav.waiting': '{n} odottaa',
+  'common.by_token': 'avain {name}',
   'common.loading': 'Ladataan…',
   'common.all': 'Kaikki',
   'common.name': 'Nimi',

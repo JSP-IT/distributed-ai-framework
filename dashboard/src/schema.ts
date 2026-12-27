@@ -930,13 +930,16 @@ export interface components {
             /** @description Text for people. */
             detail: string;
         };
+        /** @description The id of what was made. */
         Id: {
             /** Format: uuid */
             id: string;
         };
+        /** @description The state of the program itself. */
         Status: {
             status: string;
         };
+        /** @description The version of the controller and the limits that clients should know. */
         Info: {
             name: string;
             version: string;
@@ -948,6 +951,7 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** @description The signed-in person or the API token of this request. */
         Me: {
             /** @description Empty for an API token. */
             id: string;
@@ -991,11 +995,13 @@ export interface components {
             paused?: boolean;
             emergencyStop?: boolean;
         };
+        /** @description A model that a runtime on a node offers. */
         Model: {
             name: string;
             capabilities: ("generate" | "embed")[];
             sizeMb: number;
         };
+        /** @description An AI runtime that the owner of a node has configured, with its models. */
         Runtime: {
             id: string;
             type: string;
@@ -1084,6 +1090,7 @@ export interface components {
             networkMbToday?: number;
             taskMemoryMb?: number;
         };
+        /** @description A member of the cluster: what it is, what it may do and what it does now. */
         Node: {
             /** Format: uuid */
             id: string;
@@ -1119,6 +1126,7 @@ export interface components {
             };
             policy?: components["schemas"]["NodePolicy"];
         };
+        /** @description Measurements of a node, or of the whole cluster, at one moment. */
         Metric: {
             /** Format: date-time */
             at: string;
@@ -1131,6 +1139,7 @@ export interface components {
             runningTasks: number;
             nodes: number;
         };
+        /** @description Counts and resources of the whole cluster at this moment. */
         Overview: {
             nodes: {
                 total: number;
@@ -1163,6 +1172,7 @@ export interface components {
             openNotifications: number;
             pendingEnrollments: number;
         };
+        /** @description A model and the connected nodes that have it. */
         ModelInfo: {
             name: string;
             capabilities: string[];
@@ -1178,6 +1188,7 @@ export interface components {
                 maxClassification: string;
             }[];
         };
+        /** @description A one-time token for joining. The token itself is shown only when it is made. */
         EnrollmentToken: {
             /** Format: uuid */
             id: string;
@@ -1192,6 +1203,7 @@ export interface components {
             /** Format: date-time */
             revokedAt: string | null;
         };
+        /** @description A request to join, waiting for or after the decision of an administrator. */
         Enrollment: {
             /** Format: uuid */
             id: string;
@@ -1212,6 +1224,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /** @description A text in the languages of the console. */
         Text: {
             en: string;
             fi: string;
@@ -1259,6 +1272,7 @@ export interface components {
                 };
             };
         };
+        /** @description A version of a workload definition with its state and signature. */
         Workload: {
             definition: components["schemas"]["Definition"];
             /** @enum {string} */
@@ -1271,6 +1285,7 @@ export interface components {
             /** Format: date-time */
             approvedAt: string | null;
         };
+        /** @description A definition of your own. It needs an approval before jobs can use it. */
         NewWorkload: {
             name: string;
             version: string;
@@ -1288,6 +1303,7 @@ export interface components {
             timeoutSeconds?: number;
             maxAttempts?: number;
         };
+        /** @description What a node must have to get the tasks. Everything given here must hold. */
         Requirements: {
             /** @description A model by its exact name. Without it any suitable model is used. */
             model?: string;
@@ -1299,6 +1315,7 @@ export interface components {
             };
             nodeIds?: string[];
         };
+        /** @description One piece of data of a job. Each item gives one task in each stage with scope item. */
         Item: {
             /** @description Your own id; the item's number when missing. */
             id?: string;
@@ -1307,6 +1324,7 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** @description One step of a pipeline: a workload, its parameters and where its input comes from. */
         NewStage: {
             name: string;
             workload: string;
@@ -1331,6 +1349,7 @@ export interface components {
             timeoutSeconds?: number;
             maxAttempts?: number;
         };
+        /** @description A stage as the job runs it, with the version that was fixed when the job was submitted. */
         Stage: {
             name: string;
             workload: string;
@@ -1358,6 +1377,7 @@ export interface components {
             category: string;
             capability: string;
         };
+        /** @description A job to submit: a batch with one workload, or a pipeline with stages. */
         NewJob: {
             name: string;
             /**
@@ -1397,6 +1417,7 @@ export interface components {
             timeoutSeconds?: number;
             maxAttempts?: number;
         };
+        /** @description What the finished job took and who did it. */
         Summary: {
             tasks: {
                 [key: string]: number;
@@ -1416,6 +1437,7 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** @description A job with its progress. */
         Job: {
             /** Format: uuid */
             id: string;
@@ -1449,6 +1471,7 @@ export interface components {
                 };
             };
         };
+        /** @description One item in one stage: the unit of work that a node gets. */
         Task: {
             /** Format: uuid */
             id: string;
@@ -1468,6 +1491,7 @@ export interface components {
             /** Format: date-time */
             finishedAt: string | null;
         };
+        /** @description What a node measured while it worked on a task. */
         AttemptMetrics: {
             durationMs: number;
             provider: string;
@@ -1478,6 +1502,7 @@ export interface components {
             peakMemoryMb: number;
             modelCalls: number;
         };
+        /** @description One try of a task on one node. A task has several when the earlier ones failed or were lost. */
         Attempt: {
             /** Format: uuid */
             id: string;
@@ -1503,6 +1528,7 @@ export interface components {
             errorMessage: string;
             metrics: components["schemas"]["AttemptMetrics"] | null;
         };
+        /** @description A task with its input, result and all attempts. */
         TaskDetail: {
             /** Format: uuid */
             id: string;
@@ -1533,6 +1559,7 @@ export interface components {
                 [key: string]: "node_offline" | "node_not_accepting" | "node_full" | "node_unhealthy" | "no_handler" | "category_not_allowed" | "classification_too_high" | "not_enough_memory" | "no_gpu" | "label_mismatch" | "not_selected_node" | "no_provider" | "model_not_available" | "recently_refused";
             } | null;
         };
+        /** @description A task without a node, and the reasons why each node did not take it. */
         QueueEntry: {
             /** Format: uuid */
             jobId: string;
@@ -1549,6 +1576,7 @@ export interface components {
             };
             nodes: number;
         };
+        /** @description The outcome of a task. */
         Result: {
             itemIndex: number | null;
             itemId: string | null;
@@ -1564,6 +1592,7 @@ export interface components {
             model: string | null;
             mock: boolean;
         };
+        /** @description A page of results, in the order of the items. */
         Results: {
             /** Format: uuid */
             jobId: string;
@@ -1576,6 +1605,7 @@ export interface components {
             items: components["schemas"]["Result"][];
             nextOffset: number | null;
         };
+        /** @description Performance over the asked time: by node, by workload and over time. */
         Stats: {
             throughput: {
                 /** Format: date-time */
@@ -1605,6 +1635,7 @@ export interface components {
                 busyMs: number;
             }[];
         };
+        /** @description Something that a person should know about, until somebody acknowledges it. */
         Notification: {
             /** Format: uuid */
             id: string;
@@ -1626,6 +1657,7 @@ export interface components {
             /** Format: date-time */
             acknowledgedAt: string | null;
         };
+        /** @description Who did what, to what, when and from where. */
         AuditEntry: {
             /** Format: uuid */
             id: string;
@@ -1640,6 +1672,7 @@ export interface components {
             };
             address: string;
         };
+        /** @description A person who can sign in. */
         User: {
             /** Format: uuid */
             id: string;
@@ -1655,6 +1688,7 @@ export interface components {
             /** Format: date-time */
             lastLoginAt: string | null;
         };
+        /** @description A person to add. */
         NewUser: {
             /** Format: email */
             email: string;
@@ -1665,6 +1699,7 @@ export interface components {
             language?: "en" | "fi";
             password: string;
         };
+        /** @description Changes to a person. Missing fields stay as they are. */
         UserChange: {
             displayName?: string;
             /** @enum {string} */
@@ -1674,6 +1709,7 @@ export interface components {
             disabled?: boolean;
             password?: string;
         };
+        /** @description The access of a program. The token itself is shown only when it is made. */
         ApiToken: {
             /** Format: uuid */
             id: string;
@@ -1695,6 +1731,7 @@ export interface components {
             /** Format: date-time */
             revokedAt: string | null;
         };
+        /** @description A token to make for a program. */
         NewApiToken: {
             name: string;
             /** @enum {string} */
@@ -1907,6 +1944,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The email address and the password. */
         requestBody: {
             content: {
                 "application/json": {
@@ -1980,6 +2018,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The fields to change. */
         requestBody: {
             content: {
                 "application/json": {
@@ -2182,6 +2221,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description The fields to change. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NodeChange"];
@@ -2362,6 +2402,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description For which computer the token is and how long it is valid. */
         requestBody: {
             content: {
                 "application/json": {
@@ -2527,6 +2568,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The base workload and what differs from it. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewWorkload"];
@@ -2566,6 +2608,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description The new state. */
         requestBody: {
             content: {
                 "application/json": {
@@ -2633,6 +2676,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The job with its data. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewJob"];
@@ -3057,6 +3101,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The person to add. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewUser"];
@@ -3090,6 +3135,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description The fields to change. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UserChange"];
@@ -3143,6 +3189,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description The name and the rights of the token. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NewApiToken"];

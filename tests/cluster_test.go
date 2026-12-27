@@ -85,6 +85,9 @@ func TestAKilledWorkerDoesNotLoseWork(t *testing.T) {
 			t.Errorf("no notification %s in %+v", kind, notes.Items)
 		}
 	}
+	if slices.ContainsFunc(notes.Items, func(n struct{ Kind string }) bool { return n.Kind == "enrollment_waiting" }) {
+		t.Error("a request that has been approved needs no attention any more")
+	}
 	c.admin.do("POST", "/api/v1/notifications/acknowledge", nil, 204, nil)
 	c.admin.get("/api/v1/notifications?open=true", &notes)
 	if len(notes.Items) != 0 {

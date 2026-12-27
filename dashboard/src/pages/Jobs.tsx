@@ -26,17 +26,17 @@ export function useParts() {
 }
 
 export function JobTable({ jobs }: { jobs: Job[] }) {
-  const { t, code, time, duration, number } = useI18n();
+  const { t, code, time, duration, number, who } = useI18n();
   const parts = useParts();
   return (
     <Table label={t('nav.jobs')} head={[t('common.name'), t('common.status'), t('jobs.progress'), t('jobs.priority'), t('jobs.submitted'), t('jobs.duration')]}>
       {jobs.map((j) => (
         <tr key={j.id}>
-          <td><Link to={`/jobs/${j.id}`}>{j.name}</Link><span className="hint">{code('mode', j.mode)} · {t('jobs.items', { n: number(j.itemCount) })} · {code('class', j.classification)}</span></td>
+          <td className="name"><Link to={`/jobs/${j.id}`}>{j.name}</Link><span className="hint">{code('mode', j.mode)} · {t('jobs.items', { n: number(j.itemCount) })} · {code('class', j.classification)}</span></td>
           <td><Status value={j.status} /></td>
           <td className="progress"><Parts parts={parts(totals(j.counts))} label={j.name} /></td>
           <td className="num">{j.priority}</td>
-          <td>{time(j.createdAt)}<span className="hint">{j.submittedBy}</span></td>
+          <td>{time(j.createdAt)}<span className="hint">{who(j.submittedBy)}</span></td>
           <td className="num">{j.startedAt && j.finishedAt ? duration(+new Date(j.finishedAt) - +new Date(j.startedAt)) : '–'}</td>
         </tr>
       ))}
@@ -82,7 +82,7 @@ export function JobPage() {
 }
 
 function JobDetails({ job: j }: { job: Job }) {
-  const { t, code, number, time, duration } = useI18n();
+  const { t, code, number, time, duration, who } = useI18n();
   const { operator } = useMe();
   const go = useNavigate();
   const parts = useParts();
@@ -121,7 +121,7 @@ function JobDetails({ job: j }: { job: Job }) {
           <Facts items={[
             [t('common.type'), code('mode', j.mode)], [t('jobs.item_count'), number(j.itemCount)], [t('jobs.priority'), j.priority], [t('jobs.classification'), code('class', j.classification)],
             [t('jobs.external'), j.allowExternalProviders ? t('common.yes') : t('common.no')], [t('jobs.discard'), j.discardInputs ? t('common.yes') : t('common.no')],
-            [t('jobs.submitted'), `${time(j.createdAt)} · ${j.submittedBy}`], [t('jobs.started'), j.startedAt && time(j.startedAt)], [t('jobs.finished'), j.finishedAt && time(j.finishedAt)],
+            [t('jobs.submitted'), `${time(j.createdAt)} · ${who(j.submittedBy)}`], [t('jobs.started'), j.startedAt && time(j.startedAt)], [t('jobs.finished'), j.finishedAt && time(j.finishedAt)],
             [t('jobs.duration'), took !== null && duration(took)], [t('jobs.work'), s && duration(s.workMs)], [t('jobs.attempts'), s && number(s.attempts)], [t('jobs.lost'), s && number(s.lost)],
             [t('jobs.tokens'), s && s.inputTokens + s.outputTokens > 0 && `${number(s.inputTokens)} + ${number(s.outputTokens)}`],
           ]} />

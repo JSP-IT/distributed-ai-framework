@@ -64,7 +64,7 @@ export function NodePage() {
 
 function NodeDetails({ node: n, title }: { node: Node; title: string }) {
   const i18n = useI18n();
-  const { t, code, number, percent, size, time } = i18n;
+  const { t, code, number, percent, size, time, who } = i18n;
   const { admin, operator } = useMe();
   const [hours, setHours] = useState<'1' | '24' | '168'>('24');
   const metrics = useList<Metric>(`/nodes/${n.id}/metrics?hours=${hours}`, 15_000).items ?? [];
@@ -157,7 +157,7 @@ function NodeDetails({ node: n, title }: { node: Node; title: string }) {
         {admin && active && <PolicyForm node={n} />}
         <Card title={t('nodes.membership')}>
           <Facts items={[
-            [t('nodes.enrolled'), time(n.enrolledAt)], [t('nodes.consent'), n.consentBy], [t('nodes.approved_by'), n.approvedBy],
+            [t('nodes.enrolled'), time(n.enrolledAt)], [t('nodes.consent'), n.consentBy], [t('nodes.approved_by'), who(n.approvedBy)],
             [t('nodes.certificate'), time(n.certificateExpiresAt)], [t('nodes.isolation'), code('isolation', c.isolation ?? '')], [t('nodes.mode'), code('mode', c.mode ?? '')],
             [t('nodes.agent'), c.agentVersion], [t('nodes.handlers'), c.handlers?.map((h) => `${h.name}@${h.version}`).join(', ')],
             [t('nodes.labels'), Object.entries(n.labels).map(([k, v]) => `${k}=${v}`).join(', ')], [t('nodes.revoked_at'), n.revokedAt ? time(n.revokedAt) : null],
