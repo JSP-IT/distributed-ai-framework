@@ -1,0 +1,11 @@
+/dist/
+/bin/
+/dashboard/dist/*
+!/dashboard/dist/.gitkeep
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+/deploy/demo/secrets/
+/tests/output/

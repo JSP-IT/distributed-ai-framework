@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+api/gen/** linguist-generated=true
+dashboard/src/api/schema.ts linguist-generated=true
