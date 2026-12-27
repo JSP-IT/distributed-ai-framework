@@ -5,12 +5,11 @@ Everything here is optional, and none of these tools is needed. Two contracts ar
 - **In:** the [REST API](api.md), for programs that give work to the cluster.
 - **Out:** the [OpenAI-compatible interface](ai-runtimes.md), for models and gateways that the agents use.
 
-No integration is finished on both sides yet. The table tells what exists here and what the other side would do. None of
-these has been tested together, unless it says so.
+The table tells how each tool fits and what has been tried together.
 
 | Tool | How it fits | State |
 |---|---|---|
-| [ai-workflow-toolkit](https://github.com/JSP-IT/ai-workflow-toolkit) | A step submits a job with an `Idempotency-Key` from its own run, waits, and reads the results. Token: `operator` | The API is ready here |
+| [ai-workflow-toolkit](https://github.com/JSP-IT/ai-workflow-toolkit) | A step submits a job with an `Idempotency-Key` from its own run, waits, and reads the results. Token: `operator` | Works on both sides since version 0.2.0 of both. A list becomes one job with many items. Tried together with the mock model |
 | [rag-quality-studio](https://github.com/JSP-IT/rag-quality-studio) | `rag.prepare` makes the chunks and vectors for your own search service, which the studio then evaluates. The studio does not talk to this framework itself | Through files |
 | [handlet-computer](https://github.com/JSP-IT/handlet-computer) | Its `battery_monitor.py` gives the battery's state to the agent through a file | The reader is tested with the format of the tool; [not on a device](raspberry-pi.md#handlet) |
 | [mcp-capability-registry](https://github.com/JSP-IT/mcp-capability-registry) | It compares descriptions of MCP servers. This framework is not an MCP server, so there is nothing for it to read yet | Below |
