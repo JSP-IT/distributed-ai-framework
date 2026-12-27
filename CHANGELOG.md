@@ -6,7 +6,29 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-## [0.1.0] - not released yet
+### Added
+
+- **Role `auditor`**, for people and API tokens: reads what a viewer does, and also the audit log, the users and the API
+  tokens without their secrets. It changes nothing. The first start updates the database; version 0.1.0 does not open it
+  after that, so make a backup first.
+- **Shared language and appearance:** when a common start page has made the cookie `workbench_preferences`, the console
+  follows it and updates it. Alone nothing changes.
+- `DAF_TRUST_PROXY=true` for a controller behind one reverse proxy: the audit log and the counter of wrong passwords use
+  the client's address and not the proxy's.
+- `daf-agent run` accepts `DAF_ENROLL_TOKEN_FILE` and waits until the file is there, for installations in which the token is
+  made after the agent has started.
+
+### Changed
+
+- In the audit log, the name and the classification of a job whose data the reader may not see are left out. This concerns
+  also an `admin` token whose highest classification is below the job's.
+- The Finnish names of the roles are now Lukija, Auditoija, Käyttäjä and Ylläpitäjä.
+
+### Fixed
+
+- A saved dark or light appearance is in use before the page is drawn for the first time.
+
+## [0.1.0] - 2026-12-27
 
 First version: distributed tasks over the computers that you already have.
 
@@ -31,5 +53,15 @@ First version: distributed tasks over the computers that you already have.
   Handlet.
 - **Experimental interface** for dividing one model between computers, without an implementation.
 
-[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/commits/main
+### Fixed
+
+Found after the code was published and before the first release:
+
+- A quick task could go over its memory limit between two measurements and still succeed. The peak now counts.
+- The agent did not start with its default name when the computer's name was too long or had other characters.
+- The agent's log and its messages about mistakes in the configuration file no longer repeat values from the file, such as
+  an API key in a wrong place.
+- Strange numbers from `nvidia-smi` and other sources of measurements are unknown or bounded, not wrapped around.
+
+[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/JSP-IT/distributed-ai-framework/releases/tag/v0.1.0

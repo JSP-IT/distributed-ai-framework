@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { en, type Key } from './en.ts';
 import { fi } from './fi.ts';
+import { share, shared } from '../preferences.ts';
 
 export type Language = 'en' | 'fi';
 const texts: Record<Language, Record<Key, string>> = { en, fi };
@@ -44,20 +45,26 @@ function make(lang: Language) {
 }
 
 export type I18n = ReturnType<typeof make>;
-const Context = createContext<I18n & { setLang: (l: Language) => void }>({ ...make('en'), setLang: () => {} });
+type Setters = {
+  /** The person's own choice on this page. */
+  setLang: (l: Language) => void;
+  /** Takes a language that was chosen elsewhere. */
+  followLang: (l: Language) => void;
+};
+const Context = createContext<I18n & Setters>({ ...make('en'), setLang: () => {}, followLang: () => {} });
 export const useI18n = () => useContext(Context);
 
 export function initialLanguage(): Language {
-  const s = localStorage.getItem(saved) ?? navigator.language.slice(0, 2);
+  const s = shared().language ?? localStorage.getItem(saved) ?? navigator.language.slice(0, 2);
   return s === 'fi' ? 'fi' : 'en';
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState(initialLanguage);
+  const [lang, followLang] = useState(initialLanguage);
   useEffect(() => {
     localStorage.setItem(saved, lang);
     document.documentElement.lang = lang;
   }, [lang]);
-  const value = useMemo(() => ({ ...make(lang), setLang }), [lang]);
+  const value = useMemo(() => ({ ...make(lang), followLang, setLang: (l: Language) => { followLang(l); share({ language: l }); } }), [lang]);
   return <Context value={value}>{children}</Context>;
 }

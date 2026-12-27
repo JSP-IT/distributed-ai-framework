@@ -50,7 +50,7 @@ func TestMain(m *testing.M) {
 		a, err := agent.New(os.Args[2], slog.New(slog.NewTextHandler(os.Stderr, nil)))
 		if err == nil {
 			a.RenewAfter, _ = time.ParseDuration(os.Getenv("DAF_TEST_RENEW_AFTER"))
-			err = a.Run(ctx, os.Getenv("DAF_ENROLL_TOKEN"))
+			err = a.Run(ctx, os.Getenv("DAF_ENROLL_TOKEN"), os.Getenv("DAF_ENROLL_TOKEN_FILE"))
 		}
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)

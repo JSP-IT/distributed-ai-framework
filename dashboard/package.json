@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "generate": "npx --yes -p openapi-typescript@7.13.0 -p typescript@5.9.3 openapi-typescript ../api/openapi.json -o src/schema.ts --default-non-nullable=false",
+    "contract": "npm run generate -- --check",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

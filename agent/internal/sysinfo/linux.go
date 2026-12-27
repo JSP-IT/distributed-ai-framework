@@ -63,7 +63,7 @@ func gpus() ([]*nodev1.Gpu, string) {
 	list := nvidia()
 	for _, card := range glob("sys/class/drm/card[0-9]*/device/mem_info_vram_total") {
 		if b, ok := number(card); ok && read(filepath.Dir(card), "vendor") == "0x1002" {
-			list = append(list, &nodev1.Gpu{Vendor: "AMD", Model: "AMD GPU " + read(filepath.Dir(card), "device"), MemoryMb: uint32(b / (1 << 20))})
+			list = append(list, &nodev1.Gpu{Vendor: "AMD", Model: "AMD GPU " + read(filepath.Dir(card), "device"), MemoryMb: megabytes(uint64(min(max(0, b), 1<<62)))})
 		}
 	}
 	if len(list) > 0 {

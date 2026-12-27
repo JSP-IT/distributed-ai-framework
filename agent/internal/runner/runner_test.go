@@ -6,6 +6,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -18,9 +20,27 @@ import (
 // The task process is this same test program.
 func TestMain(m *testing.M) {
 	if IsChild(os.Args) {
+		runHandler = spike
 		os.Exit(Child(os.Args[1:], os.Stdin, os.Stdout))
 	}
 	os.Exit(m.Run())
+}
+
+const spikeMB = 120
+
+// spike uses much memory for a moment and gives it all back before it ends. Other inputs go to the real handler.
+func spike(ctx context.Context, d *workloads.Definition, r handlers.Runtime, input, params json.RawMessage) (json.RawMessage, error) {
+	if string(input) != `"spike"` {
+		return handlers.Run(ctx, d, r, input, params)
+	}
+	b := make([]byte, spikeMB<<20)
+	for i := 0; i < len(b); i += 4096 {
+		b[i] = 1
+	}
+	runtime.KeepAlive(b)
+	b = nil
+	debug.FreeOSMemory()
+	return json.RawMessage(`{}`), nil
 }
 
 type broker struct {
@@ -113,6 +133,26 @@ func TestTheMemoryLimitIsEnforced(t *testing.T) {
 	k.MemoryMB = 20
 	if _, err := start(t).Run(t.Context(), k, &broker{}, &Peak{}); code(err) != CodeMemoryLimit {
 		t.Fatalf("%v", err)
+	}
+}
+
+// A quick task can take and return its memory between two measurements. The limit holds for its peak.
+func TestAShortPeakOfMemoryIsNoticed(t *testing.T) {
+	r := start(t)
+	k := task("text.summarize@1", `"spike"`, `{}`)
+	for range 5 {
+		k.MemoryMB = spikeMB / 2
+		var peak Peak
+		if out, err := r.Run(t.Context(), k, &broker{}, &peak); code(err) != CodeMemoryLimit || out != nil {
+			t.Fatalf("%s %v, peak %d MB", out, err, peak.MB())
+		}
+		k.MemoryMB = 3 * spikeMB
+		if out, err := r.Run(t.Context(), k, &broker{}, &peak); err != nil || string(out) != `{}` {
+			t.Fatalf("%s %v", out, err)
+		}
+		if mb := peak.MB(); mb < spikeMB || mb > 3*spikeMB {
+			t.Fatalf("the peak was %d MB", mb)
+		}
 	}
 }
 

@@ -125,8 +125,9 @@ func New(path string, log *slog.Logger) (*Agent, error) {
 
 func (a *Agent) light() bool { return a.cfg.Mode != "standard" }
 
-// Run takes part until the context ends. With a token it first asks for membership.
-func (a *Agent) Run(ctx context.Context, token string) error {
+// Run takes part until the context ends. A node that is not a member yet first asks for membership, with the token or, when
+// tokenFile is not empty, with the one in that file. It waits for the file.
+func (a *Agent) Run(ctx context.Context, token, tokenFile string) error {
 	if err := a.cfg.CheckConsent(); err != nil {
 		return err
 	}
@@ -141,6 +142,11 @@ func (a *Agent) Run(ctx context.Context, token string) error {
 			return err
 		}
 		if waiting == nil {
+			if tokenFile != "" {
+				if token, err = a.waitForToken(ctx, tokenFile); err != nil {
+					return err
+				}
+			}
 			if token == "" {
 				return errors.New("this node is not enrolled: get a token from an administrator and run daf-agent enroll")
 			}
@@ -415,7 +421,7 @@ func (a *Agent) statusLocked() *nodev1.NodeStatus {
 	s := &nodev1.NodeStatus{
 		CpuPercent: a.sample.CPUPercent, MemoryAvailableMb: uint32(a.sample.MemoryAvailableMB), MemoryUsedMb: uint32(a.sample.MemoryUsed), StorageAvailableMb: uint32(a.sample.StorageMB),
 		LatencyMs: float64(a.latency.Load()) / 1000, Accepting: len(refusals) == 0, Reasons: refusals, TemperatureC: a.sample.TemperatureC, BatteryPercent: a.sample.BatteryPercent,
-		OnBattery: a.sample.OnBattery, GpuPercent: a.sample.GPUPercent, GpuMemoryUsedMb: uint32(a.sample.GPUMemoryUsedMB), NetworkMbToday: a.networkMB(), Health: "healthy",
+		OnBattery: a.sample.OnBattery, GpuPercent: a.sample.GPUPercent, GpuMemoryUsedMb: a.sample.GPUMemoryUsedMB, NetworkMbToday: a.networkMB(), Health: "healthy",
 	}
 	if a.sample.Idle != nil {
 		v := a.sample.Idle.Seconds()
@@ -582,7 +588,8 @@ func modified(path string) (time.Time, bool) {
 func (a *Agent) reload() {
 	c, err := config.Load(a.path, os.Getenv)
 	if err != nil {
-		a.log.Error("the changed configuration has a mistake; the old limits stay", "error", err)
+		// The log may go to other computers, so the error stays out of it: it tells about a file that can have secrets.
+		a.log.Error("the changed configuration has a mistake; the old limits stay. See it with: daf-agent check")
 		return
 	}
 	if err := c.CheckConsent(); err != nil {

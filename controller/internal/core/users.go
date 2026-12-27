@@ -19,8 +19,18 @@ import (
 	"github.com/JSP-IT/distributed-ai-framework/scheduler"
 )
 
-// Roles, from the least to the most rights. A viewer reads, an operator also runs jobs, an administrator does the rest.
-var Roles = []string{"viewer", "operator", "admin"}
+// Roles are the roles that a person or an API token can have. A viewer reads. An auditor reads also the audit log, the
+// people and the tokens, and changes nothing. An operator reads and runs jobs. An administrator may do everything.
+var Roles = []string{"viewer", "auditor", "operator", "admin"}
+
+// may has the operations that each role may use, by the role that an operation names. The roles are not steps of a
+// ladder: an auditor is beside the operator, so never compare them, ask Can.
+var may = map[string][]string{
+	"viewer":   {"viewer"},
+	"auditor":  {"viewer", "auditor"},
+	"operator": {"viewer", "operator"},
+	"admin":    {"viewer", "auditor", "operator", "admin"},
+}
 
 // Principal is a signed-in person or an API token.
 type Principal struct {
@@ -34,10 +44,8 @@ type Principal struct {
 	MaxClassification string
 }
 
-// Can tells whether the role has at least the rights of the given one.
-func (p *Principal) Can(role string) bool {
-	return slices.Index(Roles, p.Role) >= slices.Index(Roles, role) && slices.Contains(Roles, role)
-}
+// Can tells whether the principal may use the operations that name the given role.
+func (p *Principal) Can(role string) bool { return slices.Contains(may[p.Role], role) }
 
 const (
 	argonTime, argonMemory, argonThreads = 2, 19 * 1024, 1
@@ -139,7 +147,7 @@ func (e *Engine) CreateUser(ctx context.Context, a Actor, n NewUser) (id string,
 		n.Language = "en"
 	}
 	if !slices.Contains(Roles, n.Role) || (n.Language != "en" && n.Language != "fi") {
-		return "", invalid("role must be viewer, operator or admin, and language en or fi")
+		return "", invalid("role must be viewer, auditor, operator or admin, and language en or fi")
 	}
 	if err := checkNewPassword(n.Password); err != nil {
 		return "", err
@@ -169,7 +177,7 @@ type UserChange struct {
 // ChangeUser changes an account. Changes of role, password or state end its sessions.
 func (e *Engine) ChangeUser(ctx context.Context, a Actor, id string, c UserChange) error {
 	if c.Role != nil && !slices.Contains(Roles, *c.Role) {
-		return invalid("role must be viewer, operator or admin")
+		return invalid("role must be viewer, auditor, operator or admin")
 	}
 	if c.Language != nil && *c.Language != "en" && *c.Language != "fi" {
 		return invalid("language must be en or fi")
@@ -311,12 +319,12 @@ func (e *Engine) Logout(ctx context.Context, token string) error {
 	return err
 }
 
-// viewers read results of internal and public data only.
+// Viewers and auditors read results of internal and public data only.
 func userClassification(role string) string {
-	if role == "viewer" {
-		return "internal"
+	if role == "operator" || role == "admin" {
+		return "restricted"
 	}
-	return "restricted"
+	return "internal"
 }
 
 // BySession finds the person of a session cookie.

@@ -85,6 +85,20 @@ func TestContainerAndAMD(t *testing.T) {
 	}
 }
 
+func TestStrangeNumbersAreUnknownOrBounded(t *testing.T) {
+	for text, want := range map[string]uint32{" 12282 ": 12282, "4294967295": 4294967295, "4294967296": 0, "-1": 0, "[N/A]": 0, "": 0, "1e3": 0} {
+		if g := parseNvidia("GPU, " + text + "\n"); g[0].MemoryMb != want || g[0].UnifiedMemory != (want == 0) {
+			t.Errorf("%q gave %v", text, g[0])
+		}
+	}
+	if p, mb := parseNvidiaUse("50, 100\nNaN, 4294967295\n[N/A], -5\n"); p != 50.0/3 || mb != 4294967295 {
+		t.Error(p, mb)
+	}
+	if clamp(-1) != 0 || clamp(1<<40) != 4294967295 || megabytes(1<<63) != 4294967295 || megabytes(5<<20) != 5 {
+		t.Error("the report's numbers must stay within their range")
+	}
+}
+
 func TestParsers(t *testing.T) {
 	now := time.UnixMicro(1_000_000_000)
 	if d, ok := parseLogind("IdleHint=yes\nIdleSinceHint=400000000\n", now); !ok || d != 10*time.Minute {

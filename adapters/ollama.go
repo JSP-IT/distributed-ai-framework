@@ -3,6 +3,7 @@ package adapters
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"slices"
 )
 
@@ -30,7 +31,7 @@ func (o *ollama) Probe(ctx context.Context) (Status, error) {
 	}
 	var found []Model
 	for _, m := range tags.Models {
-		model := Model{Name: m.Name, SizeMB: uint32(m.Size >> 20)}
+		model := Model{Name: m.Name, SizeMB: uint32(min(max(0, m.Size>>20), math.MaxUint32))}
 		var show struct {
 			Capabilities []string `json:"capabilities"`
 		}

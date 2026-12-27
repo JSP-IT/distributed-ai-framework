@@ -2,15 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { call, useAct, useList, type ApiToken, type User } from '../api.ts';
 import { useMe } from '../App.tsx';
 import { useI18n, type Language } from '../i18n/index.tsx';
-import { applyTheme, savedTheme, type Theme } from '../theme.ts';
+import { chooseTheme, useTheme } from '../theme.ts';
 import { Card, Choice, ConfirmButton, Facts, Failure, Field, Loaded, Page, Secret, Table } from '../ui.tsx';
 import { classes } from './Nodes.tsx';
 
-const roles = ['viewer', 'operator', 'admin'] as const;
+const roles = ['viewer', 'auditor', 'operator', 'admin'] as const;
 
+/** An auditor sees the same lists without anything to change. */
 export function AccessPage() {
   const { t, code, time } = useI18n();
-  const { me } = useMe();
+  const { me, admin } = useMe();
   const users = useList<User>('/users');
   const tokens = useList<ApiToken>('/tokens');
   const blankUser = { email: '', displayName: '', role: 'viewer', password: '', language: 'en' };
@@ -31,16 +32,16 @@ export function AccessPage() {
               {list.map((u) => (
                 <tr key={u.id}>
                   <td>{u.displayName}{u.disabled && <span className="hint">{t('access.closed')}</span>}</td><td>{u.email}</td>
-                  <td><select aria-label={`${t('access.role')}: ${u.email}`} value={u.role} disabled={u.id === me.id} onChange={(e) => change.mutate({ id: u.id, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{code('role', r)}</option>)}</select></td>
+                  <td>{!admin ? code('role', u.role) : <select aria-label={`${t('access.role')}: ${u.email}`} value={u.role} disabled={u.id === me.id} onChange={(e) => change.mutate({ id: u.id, role: e.target.value })}>{roles.map((r) => <option key={r} value={r}>{code('role', r)}</option>)}</select>}</td>
                   <td>{time(u.lastLoginAt)}</td>
-                  <td>{u.id !== me.id && (u.disabled ? <button type="button" onClick={() => change.mutate({ id: u.id, disabled: false })}>{t('access.open')}</button>
+                  <td>{admin && u.id !== me.id && (u.disabled ? <button type="button" onClick={() => change.mutate({ id: u.id, disabled: false })}>{t('access.open')}</button>
                     : <ConfirmButton label={t('access.close')} text={t('access.close_text', { name: u.email })} onYes={() => change.mutate({ id: u.id, disabled: true })} />)}</td>
                 </tr>
               ))}
             </Table>
           )}
         </Loaded>
-        <details>
+        {admin && <details>
           <summary>{t('access.add_user')}</summary>
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); addUser.mutate(); }}>
             <div className="fields">
@@ -52,7 +53,7 @@ export function AccessPage() {
             <Failure error={addUser.error} />
             <button type="submit" className="primary" disabled={addUser.isPending}>{t('access.add_user')}</button>
           </form>
-        </details>
+        </details>}
       </Card>
       <Card title={t('access.tokens')}>
         <p className="quiet-text">{t('access.tokens_note')}</p>
@@ -63,14 +64,14 @@ export function AccessPage() {
               {list.map((k) => (
                 <tr key={k.id}>
                   <td>{k.name}{k.revokedAt && <span className="hint">{t('token.revoked')}</span>}</td><td>{code('role', k.role)}</td><td>{code('class', k.maxClassification)}</td><td>{k.expiresAt ? time(k.expiresAt) : t('access.never')}</td><td>{time(k.lastUsedAt)}</td>
-                  <td>{!k.revokedAt && <ConfirmButton label={t('common.revoke')} text={t('access.revoke_text', { name: k.name })} onYes={() => drop.mutate(k.id)} />}</td>
+                  <td>{admin && !k.revokedAt && <ConfirmButton label={t('common.revoke')} text={t('access.revoke_text', { name: k.name })} onYes={() => drop.mutate(k.id)} />}</td>
                 </tr>
               ))}
             </Table>
           )}
         </Loaded>
         {addToken.data && <Secret value={addToken.data.token} note={t('access.token_note')} />}
-        <details>
+        {admin && <details>
           <summary>{t('access.add_token')}</summary>
           <form onSubmit={(e: FormEvent) => { e.preventDefault(); addToken.mutate(); }}>
             <div className="fields">
@@ -82,7 +83,7 @@ export function AccessPage() {
             <Failure error={addToken.error} />
             <button type="submit" className="primary" disabled={addToken.isPending}>{t('access.add_token')}</button>
           </form>
-        </details>
+        </details>}
       </Card>
     </Page>
   );
@@ -91,14 +92,14 @@ export function AccessPage() {
 export function ProfilePage() {
   const { t, code, lang, setLang } = useI18n();
   const { me } = useMe();
-  const [theme, setTheme] = useState<Theme>(savedTheme);
+  const theme = useTheme();
   const save = useAct((l: Language) => call('PATCH', '/me', { language: l }));
   return (
     <Page title={t('nav.profile')}>
       <Card>
         <Facts items={[[t('common.name'), me.displayName], [t('login.email'), me.email], [t('access.role'), `${code('role', me.role)} – ${t(`access.${me.role}`)}`], [t('limit.maxClassification'), code('class', me.maxClassification)]]} />
         <div className="field"><span>{t('profile.language')}</span><Choice label={t('profile.language')} value={lang} onChange={(l) => { setLang(l); save.mutate(l); }} options={[['en', 'English'], ['fi', 'Suomi']]} /></div>
-        <div className="field"><span>{t('profile.theme')}</span><Choice label={t('profile.theme')} value={theme} onChange={(x) => { applyTheme(x); setTheme(x); }} options={[['system', t('profile.system')], ['light', t('profile.light')], ['dark', t('profile.dark')]]} /></div>
+        <div className="field"><span>{t('profile.theme')}</span><Choice label={t('profile.theme')} value={theme} onChange={chooseTheme} options={[['system', t('profile.system')], ['light', t('profile.light')], ['dark', t('profile.dark')]]} /></div>
         <Failure error={save.error} />
       </Card>
     </Page>

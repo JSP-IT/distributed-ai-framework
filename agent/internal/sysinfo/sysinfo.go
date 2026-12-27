@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"os/exec"
 	"runtime"
@@ -64,9 +65,9 @@ func Static(dataDir string) *nodev1.Capabilities {
 		c.Cpu.Model = strings.TrimSpace(info[0].ModelName)
 	}
 	total, _, _ := memory()
-	c.MemoryTotalMb = uint32(total)
+	c.MemoryTotalMb = clamp(total)
 	if d, err := disk.Usage(dataDir); err == nil {
-		c.StorageTotalMb = uint32(d.Total >> 20)
+		c.StorageTotalMb = megabytes(d.Total)
 	}
 	c.DeviceModel = deviceModel()
 	c.Gpus, c.GpuDetection = gpus()
@@ -110,7 +111,7 @@ type Sample struct {
 	BatteryUnknown  bool
 	Idle            *time.Duration
 	GPUPercent      float64
-	GPUMemoryUsedMB int
+	GPUMemoryUsedMB uint32
 }
 
 // Sampler measures again and again.
@@ -177,6 +178,20 @@ func batteryFromFile(path string, now time.Time) (*float64, *bool) {
 	return b.Percent, ptr(strings.EqualFold(*b.Status, "discharging"))
 }
 
+// parseMB reads a whole number of megabytes. What cannot be one, such as "[N/A]", is 0: unknown.
+func parseMB(text string) uint32 {
+	n, err := strconv.ParseUint(strings.TrimSpace(text), 10, 32)
+	if err != nil {
+		return 0
+	}
+	return uint32(n)
+}
+
+// clamp and megabytes keep a strange reading within what the report can hold.
+func clamp(n int) uint32 { return uint32(min(max(0, int64(n)), math.MaxUint32)) }
+
+func megabytes(bytes uint64) uint32 { return uint32(min(bytes>>20, math.MaxUint32)) }
+
 func nvidia() []*nodev1.Gpu {
 	out, ok := output("nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits")
 	if !ok {
@@ -192,28 +207,34 @@ func parseNvidia(out string) []*nodev1.Gpu {
 		if !ok {
 			continue
 		}
-		mb, _ := strconv.Atoi(strings.TrimSpace(memory)) // "[N/A]" stays 0: unknown
-		list = append(list, &nodev1.Gpu{Vendor: "NVIDIA", Model: strings.TrimSpace(name), MemoryMb: uint32(max(0, mb)), UnifiedMemory: mb <= 0})
+		mb := parseMB(memory)
+		list = append(list, &nodev1.Gpu{Vendor: "NVIDIA", Model: strings.TrimSpace(name), MemoryMb: mb, UnifiedMemory: mb == 0})
 	}
 	return list
 }
 
-func nvidiaUse() (percent float64, usedMB int) {
+func nvidiaUse() (percent float64, usedMB uint32) {
 	out, ok := output("nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits")
 	if !ok {
 		return 0, 0
 	}
-	n := 0
+	return parseNvidiaUse(out)
+}
+
+func parseNvidiaUse(out string) (percent float64, usedMB uint32) {
+	n, total := 0, uint64(0)
 	for line := range strings.Lines(out) {
 		p, m, ok := strings.Cut(strings.TrimSpace(line), ",")
 		if !ok {
 			continue
 		}
 		f, _ := strconv.ParseFloat(strings.TrimSpace(p), 64)
-		mb, _ := strconv.Atoi(strings.TrimSpace(m))
-		percent, usedMB, n = percent+f, usedMB+mb, n+1
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			f = 0
+		}
+		percent, total, n = percent+min(100, max(0, f)), total+uint64(parseMB(m)), n+1
 	}
-	return percent / float64(max(1, n)), usedMB
+	return percent / float64(max(1, n)), uint32(min(total, math.MaxUint32))
 }
 
 // HasNvidia tells whether the use of the GPU can be measured.

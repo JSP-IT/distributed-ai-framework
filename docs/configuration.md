@@ -11,6 +11,7 @@ Environment variables. Those marked *secret* can also come from a file: `DAF_SEC
 | `DAF_ADMIN_EMAIL`, `DAF_ADMIN_PASSWORD` | | Makes the first administrator when there are no users. The password is a *secret* with at least 12 characters |
 | `DAF_HTTP_ADDR` | `127.0.0.1:8520` | Console and REST API |
 | `DAF_PUBLIC_URL` | `http://localhost:8520` | The console's address for people. With https the session cookie is `Secure` |
+| `DAF_TRUST_PROXY` | `false` | `true` when there is **exactly one** reverse proxy in front of the console: the last address of `X-Forwarded-For` is then the client's, for the audit log and for stopping guesses. The proxy must add that header, and port 8520 must be reachable only through it; otherwise anyone can make up an address |
 | `DAF_HTTP_TLS_CERT`, `DAF_HTTP_TLS_KEY` | | Files, if the controller serves HTTPS itself |
 | `DAF_GRPC_ADDR` | `:8521` | For the agents, mutual TLS |
 | `DAF_GRPC_NAMES` | `localhost,127.0.0.1` | Names and addresses that agents use; they go into the controller's certificate |
@@ -33,13 +34,14 @@ A shorter lease recovers sooner and is more easily fooled by a bad connection.
 | macOS | `/usr/local/etc/daf-agent/agent.yaml` | `/usr/local/var/daf-agent` |
 
 `--config` or `DAF_AGENT_CONFIG` points to another file. `DAF_CONTROLLER`, `DAF_NODE_NAME` and `DAF_DATA_DIR` replace
-values of the file, for containers. A misspelled setting is an error, never ignored.
+values of the file, for containers. `daf-agent run` takes the token of a new node from `DAF_ENROLL_TOKEN`, or from the file
+that `DAF_ENROLL_TOKEN_FILE` names; it waits for the file, and the file wins if both are set. A misspelled setting is an error, never ignored.
 
 | Setting | Default | |
 |---|---|---|
 | `controller` | | *Required.* `host:8521` |
 | `serverName` | | The name in the controller's certificate, when the address is another |
-| `name` | the computer's name | The name in the console |
+| `name` | the computer's name | The name in the console: letters, numbers, spaces, dots and lines, at most 63. Other characters of the computer's own name become lines |
 | `mode` | `standard` | `lightweight`: one task at a time. `monitor`: reports only, takes no tasks |
 | `consent.accepted`, `consent.by` | `false` | Without the owner's consent and name the agent does nothing |
 | `labels` | | Jobs can ask for them, for example `site: office` |

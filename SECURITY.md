@@ -16,8 +16,9 @@ Security fixes go to the latest release.
 - **Signed definitions.** A workload definition is data. An administrator approves it, the controller signs it with
   Ed25519, and the agent refuses one whose signature, handler or fields do not fit.
 - **Separate processes.** Every task runs in a process of its own with an empty working directory, without the agent's
-  environment, keys or model credentials. A time limit and a memory limit end it. On Linux it also gets no new
-  privileges and cannot write files, and it has no network where the system allows a separate network namespace.
+  environment, keys or model credentials. A time limit and a memory limit end it. A task whose
+  memory peaked above the limit fails, however short the peak was. On Linux a task also gets no new privileges and cannot
+  write files, and it has no network where the system allows a separate network namespace.
 - **Models through the agent.** A task process asks the agent for a model. The agent decides which provider may see the
   data. A provider outside needs `external: true` and HTTPS in the owner's configuration, and the permission of the job.
   A provider that is not marked so cannot be at a public address.
@@ -38,10 +39,12 @@ Security fixes go to the latest release.
   cookie, which is `Secure` when `DAF_PUBLIC_URL` begins with https. A changed role or password ends them.
 - **Programs:** API tokens with a role, a highest data classification and, if wanted, an end date. The database has only
   the hashes of tokens and sessions.
-- **Authorization:** three roles, checked for every operation. The tests go through every operation of the API contract
-  with every role.
+- **Authorization:** four roles, checked for every operation ([who may do what](docs/api.md#access)). An auditor reads the
+  audit log, the users and the tokens without their secrets, and changes nothing. The tests go through every operation of
+  the API contract with every role.
 - **Data classification:** public, internal, confidential and restricted. A job goes only to nodes and providers that may
-  see its classification, and someone who may not see it gets the same answer as for a job that does not exist.
+  see its classification, and someone who may not see it gets the same answer as for a job that does not exist. The
+  audit log tells such a reader who did what to which job, without its name and classification.
 - **Keys at rest:** the authority's key and the signing key are encrypted in the database with AES-256-GCM under
   `DAF_SECRET_KEY`.
 - **Audit log:** sign-ins and changes of nodes, jobs, workloads and access. The database refuses to change or delete the
@@ -60,6 +63,7 @@ Security fixes go to the latest release.
   time and memory limits; files and the network are not closed off. In Docker's default settings, and on Linux systems
   that forbid user namespaces, the network is not closed off either. The console shows which one a node has, and
   `requireNetworkIsolation: true` makes a node refuse all tasks without it.
+- The agent measures a task's memory five times a second. A task can go over its limit for a moment before it is stopped.
 - The limits of memory and time concern the task processes. An AI runtime such as Ollama has its own memory and
   processor use, which the agent does not limit.
 - Inputs and results are not encrypted in the database. Delete the inputs with `discardInputs`, or encrypt the disk.
@@ -71,8 +75,9 @@ Security fixes go to the latest release.
 ## Operating it
 
 - Serve the console over HTTPS, with a reverse proxy or `DAF_HTTP_TLS_CERT` and `DAF_HTTP_TLS_KEY`, and set
-  `DAF_PUBLIC_URL` to the https address. Behind a proxy the counter by address sees only the proxy, so limit sign-ins
-  there too.
+  `DAF_PUBLIC_URL` to the https address. Behind one reverse proxy set `DAF_TRUST_PROXY=true`. Without it the audit log
+  has the proxy's address, and twenty wrong passwords from anyone stop signing in for everybody. Never set it when port
+  8520 can be reached past the proxy.
 - Keep `DAF_SECRET_KEY` apart from the backups of the database: without it the nodes have to enroll again, and with both
   someone could make certificates of their own.
 - Remove `DAF_ADMIN_PASSWORD` from the settings after the first start.
