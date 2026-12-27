@@ -1,0 +1,49 @@
+name: Other systems
+
+# Runs the agent's own tests on the systems that the maintainers do not have at hand. The CI workflow tests Linux x64.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent:
+    name: Agent on ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Linux ARM64, runner: ubuntu-24.04-arm }
+          - { system: macOS Apple Silicon, runner: macos-latest }
+          - { system: macOS Intel, runner: macos-15-intel }
+          - { system: Windows x64, runner: windows-latest }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.x
+          check-latest: true
+      - run: go test ./agent/... ./adapters/... ./scheduler/... ./workloads/... ./client/...
+      - name: What the agent sees on this computer
+        run: go run ./agent/cmd/daf-agent --config deployment/demo/worker.yaml check
+      - name: Read the installation scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem deployment/windows/*.ps1) {
+            $problems = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$problems)
+            if ($problems) { $problems; exit 1 }
+          }

@@ -52,6 +52,10 @@ jobs:
       # Unit tests, and a controller with real agent processes and PostgreSQL: enrollment, access, limits, lost nodes.
       - name: Tests with the race detector
         run: go test -race -timeout 15m ./...
+      - name: Files that root writes belong to the service
+        run: go test -c -o "$RUNNER_TEMP/local.test" ./agent/internal/local && sudo "$RUNNER_TEMP/local.test" -test.v -test.run Root | grep -- "--- PASS"
+      - name: Licences of the Go modules
+        run: go run ./scripts/licenses
       - name: Known vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
@@ -104,3 +108,74 @@ jobs:
             mkdir -p "dist/$target"
             CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" go build -trimpath -o "dist/$target/" ./controller/cmd/daf-controller ./agent/cmd/daf-agent ./client/cmd/dafctl
           done
+
+  demo:
+    name: Images, demo and browser test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Three workers from a clean start; one is killed in the middle of a batch and the others finish its work.
+      - name: Run the demo
+        run: deployment/demo/demo.sh
+      - name: Remove the demo
+        if: always()
+        run: deployment/demo/demo.sh down
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Use the console in Google Chrome
+        working-directory: dashboard
+        env:
+          DAF_SKIP_BUILD: "1"
+          DAF_E2E_PICTURE: ${{ runner.temp }}/failure.png
+        run: |
+          npm ci --no-fund
+          npm run e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failure
+          path: ${{ runner.temp }}/failure.png
+          if-no-files-found: ignore
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the images for ARM64
+        run: |
+          for target in controller agent; do
+            docker buildx build --platform linux/arm64 -f deployment/Dockerfile --target "$target" --output type=cacheonly .
+          done
+
+  contract:
+    name: Contract and versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint the OpenAPI document
+        env:
+          VACUUM: 0.43.0
+          SHA256: dda7f381ad4429b0a788b888e646989554246c0116e93b7cf577b1ed1e8864c5
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/vacuum.tar.gz" "https://github.com/daveshanley/vacuum/releases/download/v${VACUUM}/vacuum_${VACUUM}_linux_x86_64.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/vacuum.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/vacuum.tar.gz" -C "$RUNNER_TEMP" vacuum
+          "$RUNNER_TEMP/vacuum" lint --ruleset api/vacuum-ruleset.yaml --details --fail-severity warn api/openapi.json
+      - name: The version is the same everywhere
+        run: |
+          version="$(cat VERSION)"
+          test "$(jq -r .version dashboard/package.json)" = "$version"
+          test "$(jq -r .info.version api/openapi.json)" = "$version"
+          grep -q "^## \[$version\]" CHANGELOG.md
+          test -f ".github/release-notes-v$version.md"
+      - name: Check the service files
+        run: |
+          sudo touch /usr/local/bin/daf-agent /usr/local/bin/daf-controller
+          sudo chmod +x /usr/local/bin/daf-agent /usr/local/bin/daf-controller
+          systemd-analyze verify deployment/systemd/*.service deployment/raspberry-pi/*.service
+          python3 -c "import plistlib; plistlib.load(open('deployment/launchd/com.jsp-it.daf-agent.plist', 'rb'))"
