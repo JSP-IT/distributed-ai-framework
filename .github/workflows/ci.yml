@@ -77,9 +77,7 @@ jobs:
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci --no-fund
       - name: The types follow the API contract
-        run: |
-          npm run generate
-          git diff --exit-code src/schema.ts
+        run: npm run contract
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

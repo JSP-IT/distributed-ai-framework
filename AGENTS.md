@@ -21,5 +21,6 @@ of common changes.
 ## Before you say that it is ready
 
 `gofmt -l .`, `go vet ./...` (also with `GOOS=windows` and `GOOS=darwin` for `./agent/... ./client/...`),
-`go test -race ./...` with `DAF_TEST_POSTGRES` set, and in `dashboard/` `npm run lint`, `typecheck`, `test` and `build`.
+`go test -race ./...` with `DAF_TEST_POSTGRES` set, and in `dashboard/` `npm run contract`,
+`lint`, `typecheck`, `test` and `build`.
 After visible changes also `npm run e2e`, and look at the page. Do not weaken or skip a test to make it pass.
