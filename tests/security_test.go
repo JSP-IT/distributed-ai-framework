@@ -392,7 +392,7 @@ func TestEveryOperationChecksTheRole(t *testing.T) {
 			var op struct {
 				Role string `json:"x-role"`
 			}
-			if method = strings.ToUpper(method); !slices.Contains([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, method) || path == "/api/v1/events" {
+			if method = strings.ToUpper(method); !slices.Contains([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, method) {
 				continue
 			}
 			if err := json.Unmarshal(raw, &op); err != nil {
@@ -402,6 +402,9 @@ func TestEveryOperationChecksTheRole(t *testing.T) {
 				op.Role = "public"
 			}
 			for caller, k := range callers {
+				if path == "/api/v1/events" && caller != "public" {
+					continue // it does not end; TestEventsAndMetrics reads it
+				}
 				var body any
 				if method != "GET" && method != "DELETE" {
 					body = m{}
