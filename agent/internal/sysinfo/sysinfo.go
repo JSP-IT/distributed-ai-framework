@@ -111,7 +111,7 @@ type Sample struct {
 	BatteryUnknown  bool
 	Idle            *time.Duration
 	GPUPercent      float64
-	GPUMemoryUsedMB int
+	GPUMemoryUsedMB uint32
 }
 
 // Sampler measures again and again.
@@ -213,7 +213,7 @@ func parseNvidia(out string) []*nodev1.Gpu {
 	return list
 }
 
-func nvidiaUse() (percent float64, usedMB int) {
+func nvidiaUse() (percent float64, usedMB uint32) {
 	out, ok := output("nvidia-smi", "--query-gpu=utilization.gpu,memory.used", "--format=csv,noheader,nounits")
 	if !ok {
 		return 0, 0
@@ -221,8 +221,8 @@ func nvidiaUse() (percent float64, usedMB int) {
 	return parseNvidiaUse(out)
 }
 
-func parseNvidiaUse(out string) (percent float64, usedMB int) {
-	n := 0
+func parseNvidiaUse(out string) (percent float64, usedMB uint32) {
+	n, total := 0, uint64(0)
 	for line := range strings.Lines(out) {
 		p, m, ok := strings.Cut(strings.TrimSpace(line), ",")
 		if !ok {
@@ -232,9 +232,9 @@ func parseNvidiaUse(out string) (percent float64, usedMB int) {
 		if math.IsNaN(f) || math.IsInf(f, 0) {
 			f = 0
 		}
-		percent, usedMB, n = percent+min(100, max(0, f)), int(clamp(usedMB+int(parseMB(m)))), n+1
+		percent, total, n = percent+min(100, max(0, f)), total+uint64(parseMB(m)), n+1
 	}
-	return percent / float64(max(1, n)), usedMB
+	return percent / float64(max(1, n)), uint32(min(total, math.MaxUint32))
 }
 
 // HasNvidia tells whether the use of the GPU can be measured.

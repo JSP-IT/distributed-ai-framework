@@ -415,7 +415,7 @@ func (a *Agent) statusLocked() *nodev1.NodeStatus {
 	s := &nodev1.NodeStatus{
 		CpuPercent: a.sample.CPUPercent, MemoryAvailableMb: uint32(a.sample.MemoryAvailableMB), MemoryUsedMb: uint32(a.sample.MemoryUsed), StorageAvailableMb: uint32(a.sample.StorageMB),
 		LatencyMs: float64(a.latency.Load()) / 1000, Accepting: len(refusals) == 0, Reasons: refusals, TemperatureC: a.sample.TemperatureC, BatteryPercent: a.sample.BatteryPercent,
-		OnBattery: a.sample.OnBattery, GpuPercent: a.sample.GPUPercent, GpuMemoryUsedMb: uint32(a.sample.GPUMemoryUsedMB), NetworkMbToday: a.networkMB(), Health: "healthy",
+		OnBattery: a.sample.OnBattery, GpuPercent: a.sample.GPUPercent, GpuMemoryUsedMb: a.sample.GPUMemoryUsedMB, NetworkMbToday: a.networkMB(), Health: "healthy",
 	}
 	if a.sample.Idle != nil {
 		v := a.sample.Idle.Seconds()
