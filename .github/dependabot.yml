@@ -25,10 +25,14 @@ updates:
     schedule:
       interval: monthly
   - package-ecosystem: docker
-    directory: /deploy
+    directory: /deployment
+    schedule:
+      interval: monthly
+  - package-ecosystem: docker-compose
+    directories: [/, /deployment/demo]
     schedule:
       interval: monthly
     ignore:
-      # A new PostgreSQL major needs a dump and restore; follow docs/installation.md.
+      # A new PostgreSQL major cannot read the old data files: it needs a dump and a restore.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
