@@ -1,0 +1,84 @@
+{
+  "name": "structured.generate",
+  "version": "1.0.0",
+  "title": {
+    "en": "Generate structured data",
+    "fi": "Tuota rakenteista tietoa"
+  },
+  "description": {
+    "en": "Produces JSON that follows the given JSON Schema. The result is checked against it.",
+    "fi": "Tuottaa annetun JSON-skeeman mukaista JSONia. Tulos tarkistetaan skeemaa vasten."
+  },
+  "handler": "structured.generate@1",
+  "category": "language",
+  "capability": "generate",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000000
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "schema": {
+        "type": "object"
+      },
+      "system": {
+        "type": "string",
+        "maxLength": 100000
+      }
+    },
+    "required": [
+      "schema"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "data": {}
+    },
+    "required": [
+      "data"
+    ]
+  },
+  "defaults": {},
+  "memoryMb": 96,
+  "timeoutSeconds": 600,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "prompt": "Suggest a title and three tags for an article about bicycle maintenance."
+    },
+    "params": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "tags"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "name": "text.summarize",
+  "version": "1.0.0",
+  "title": {
+    "en": "Summarize text",
+    "fi": "Tiivistä teksti"
+  },
+  "description": {
+    "en": "Writes a short summary. Long texts are summarized in parts.",
+    "fi": "Kirjoittaa lyhyen tiivistelmän. Pitkä teksti tiivistetään osissa."
+  },
+  "handler": "text.summarize@1",
+  "category": "language",
+  "capability": "generate",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000000
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "maxSentences": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 20
+      },
+      "language": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 60
+      },
+      "focus": {
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "summary": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "summary"
+    ]
+  },
+  "defaults": {
+    "maxSentences": 3
+  },
+  "memoryMb": 96,
+  "timeoutSeconds": 300,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "text": "The office moves in March. The new address is near the station. Packing starts in February."
+    },
+    "params": {
+      "maxSentences": 1
+    }
+  }
+}

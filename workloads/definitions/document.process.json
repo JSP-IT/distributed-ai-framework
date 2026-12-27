@@ -1,0 +1,133 @@
+{
+  "name": "document.process",
+  "version": "1.0.0",
+  "title": {
+    "en": "Process documents",
+    "fi": "Käsittele asiakirjat"
+  },
+  "description": {
+    "en": "Extracts plain text, headings and statistics from text, Markdown, HTML, CSV and JSON. Needs no AI model.",
+    "fi": "Poimii tekstin, otsikot ja tunnusluvut teksti-, Markdown-, HTML-, CSV- ja JSON-tiedostoista. Ei tarvitse tekoälymallia."
+  },
+  "handler": "document.process@1",
+  "category": "documents",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "content": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000000
+      },
+      "contentType": {
+        "enum": [
+          "text/plain",
+          "text/markdown",
+          "text/html",
+          "text/csv",
+          "application/json"
+        ]
+      },
+      "encoding": {
+        "enum": [
+          "utf-8",
+          "base64"
+        ]
+      },
+      "name": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "required": [
+      "content"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "maxCharacters": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 4000000
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "sections": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "heading": {
+              "type": "string"
+            },
+            "level": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "heading",
+            "level",
+            "text"
+          ]
+        }
+      },
+      "characters": {
+        "type": "integer"
+      },
+      "words": {
+        "type": "integer"
+      },
+      "lines": {
+        "type": "integer"
+      },
+      "truncated": {
+        "type": "boolean"
+      },
+      "sha256": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "text",
+      "characters",
+      "words",
+      "lines",
+      "truncated",
+      "sha256"
+    ]
+  },
+  "defaults": {
+    "maxCharacters": 1000000
+  },
+  "memoryMb": 96,
+  "timeoutSeconds": 120,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "content": "# Minutes\n\nThe board met on Monday.",
+      "contentType": "text/markdown",
+      "name": "minutes.md"
+    }
+  }
+}

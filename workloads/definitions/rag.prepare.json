@@ -1,0 +1,123 @@
+{
+  "name": "rag.prepare",
+  "version": "1.0.0",
+  "title": {
+    "en": "Prepare for retrieval (RAG)",
+    "fi": "Valmistele hakua varten (RAG)"
+  },
+  "description": {
+    "en": "Splits a text into overlapping chunks and, when asked, adds their embeddings.",
+    "fi": "Jakaa tekstin limittäisiin paloihin ja lisää pyydettäessä niiden upotusvektorit."
+  },
+  "handler": "rag.prepare@1",
+  "category": "documents",
+  "capability": "embed",
+  "capabilityParam": "embed",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000000
+      },
+      "source": {
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "chunkSize": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 20000
+      },
+      "overlap": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 5000
+      },
+      "embed": {
+        "type": "boolean"
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "source": {
+        "type": "string"
+      },
+      "embeddingModel": {
+        "type": "string"
+      },
+      "chunks": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "index": {
+              "type": "integer"
+            },
+            "start": {
+              "type": "integer"
+            },
+            "end": {
+              "type": "integer"
+            },
+            "text": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string"
+            },
+            "vector": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "index",
+            "start",
+            "end",
+            "text",
+            "sha256"
+          ]
+        }
+      }
+    },
+    "required": [
+      "chunks"
+    ]
+  },
+  "defaults": {
+    "chunkSize": 1000,
+    "overlap": 150,
+    "embed": false
+  },
+  "memoryMb": 128,
+  "timeoutSeconds": 300,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "text": "A long handbook text.",
+      "source": "handbook"
+    },
+    "params": {
+      "embed": true
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "name": "document.classify",
+  "version": "1.0.0",
+  "title": {
+    "en": "Classify documents",
+    "fi": "Luokittele asiakirjat"
+  },
+  "description": {
+    "en": "Chooses one of the given labels for each document.",
+    "fi": "Valitsee kullekin asiakirjalle yhden annetuista luokista."
+  },
+  "handler": "document.classify@1",
+  "category": "language",
+  "capability": "generate",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000000
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "labels": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 100,
+        "uniqueItems": true,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "required": [
+      "labels"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "label": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "label"
+    ]
+  },
+  "defaults": {},
+  "memoryMb": 96,
+  "timeoutSeconds": 300,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "text": "Invoice 1024, due date 15 January, total 240 euros."
+    },
+    "params": {
+      "labels": [
+        {
+          "name": "invoice",
+          "description": "invoice total due"
+        },
+        {
+          "name": "contract",
+          "description": "agreement between parties"
+        }
+      ]
+    }
+  }
+}

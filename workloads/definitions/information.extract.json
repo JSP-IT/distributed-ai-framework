@@ -1,0 +1,118 @@
+{
+  "name": "information.extract",
+  "version": "1.0.0",
+  "title": {
+    "en": "Extract information",
+    "fi": "Poimi tiedot"
+  },
+  "description": {
+    "en": "Finds the named fields in a text and tells which are missing.",
+    "fi": "Etsii tekstistä nimetyt kentät ja kertoo, mitkä puuttuvat."
+  },
+  "handler": "information.extract@1",
+  "category": "language",
+  "capability": "generate",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000000
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "fields": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 50,
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,59}$"
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "type": {
+              "enum": [
+                "string",
+                "number",
+                "boolean",
+                "date"
+              ]
+            },
+            "required": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    },
+    "required": [
+      "fields"
+    ]
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "fields": {
+        "type": "object"
+      },
+      "missing": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "fields",
+      "missing"
+    ]
+  },
+  "defaults": {},
+  "memoryMb": 96,
+  "timeoutSeconds": 300,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "text": "Invoice number: 1024\nTotal: 240.50\nDue date: 2027-01-15"
+    },
+    "params": {
+      "fields": [
+        {
+          "name": "invoice_number",
+          "description": "Invoice number",
+          "required": true
+        },
+        {
+          "name": "total",
+          "description": "Total",
+          "type": "number"
+        },
+        {
+          "name": "due_date",
+          "description": "Due date",
+          "type": "date"
+        }
+      ]
+    }
+  }
+}

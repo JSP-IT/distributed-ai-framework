@@ -1,0 +1,120 @@
+{
+  "name": "results.combine",
+  "version": "1.0.0",
+  "title": {
+    "en": "Validate and combine results",
+    "fi": "Tarkista ja yhdistä tulokset"
+  },
+  "description": {
+    "en": "Checks that records have their required fields, counts groups and makes one report. Needs no AI model.",
+    "fi": "Tarkistaa tietueiden pakolliset kentät, laskee ryhmät ja kokoaa yhden raportin. Ei tarvitse tekoälymallia."
+  },
+  "handler": "results.combine@1",
+  "category": "combine",
+  "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "items": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+          "type": "object"
+        }
+      }
+    },
+    "required": [
+      "items"
+    ]
+  },
+  "paramsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "requiredFields": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "groupBy": {
+        "type": "string",
+        "maxLength": 200
+      }
+    },
+    "required": []
+  },
+  "outputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "total": {
+        "type": "integer"
+      },
+      "valid": {
+        "type": "integer"
+      },
+      "invalid": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "index": {
+              "type": "integer"
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "index",
+            "missing"
+          ]
+        }
+      },
+      "groups": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "integer"
+        }
+      },
+      "items": {
+        "type": "array"
+      }
+    },
+    "required": [
+      "total",
+      "valid",
+      "invalid",
+      "items"
+    ]
+  },
+  "defaults": {},
+  "memoryMb": 128,
+  "timeoutSeconds": 120,
+  "maxAttempts": 3,
+  "example": {
+    "input": {
+      "items": [
+        {
+          "label": "invoice",
+          "summary": "Due in January"
+        }
+      ]
+    },
+    "params": {
+      "requiredFields": [
+        "label",
+        "summary"
+      ],
+      "groupBy": "label"
+    }
+  }
+}
