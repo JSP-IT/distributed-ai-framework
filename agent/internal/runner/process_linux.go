@@ -3,8 +3,11 @@
 package runner
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -23,6 +26,25 @@ func isolate(cmd *exec.Cmd, namespace bool) bool {
 }
 
 func kill(cmd *exec.Cmd) error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+
+// currentPeak is the most memory that the running process has had, in bytes. The kernel keeps the number.
+func currentPeak(pid int32) uint64 {
+	raw, err := os.ReadFile(fmt.Sprintf("/proc/%d/status", pid))
+	if err != nil {
+		return 0
+	}
+	for line := range strings.Lines(string(raw)) {
+		if v, ok := strings.CutPrefix(line, "VmHWM:"); ok {
+			kb, _ := strconv.ParseUint(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v), "kB")), 10, 44)
+			return kb << 10
+		}
+	}
+	return 0
+}
+
+// finalPeak tells nothing on Linux: the resource usage of a process there includes the agent's own memory from before
+// the program was changed. currentPeak has already told all, since the process waits for the agent before it ends.
+func finalPeak(*os.ProcessState) uint64 { return 0 }
 
 // restrict takes away what a task never needs: new rights, files on the disk, core dumps and many open files.
 func restrict() error {

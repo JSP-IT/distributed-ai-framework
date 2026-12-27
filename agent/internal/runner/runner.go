@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"strconv"
@@ -89,6 +90,9 @@ func missing(yes bool) error {
 	return nil
 }
 
+// runHandler is replaced only by the tests, which need a task that misbehaves.
+var runHandler = handlers.Run
+
 // Child is the whole life of a task process. main calls it when the first argument is ChildArg or the probe's.
 func Child(args []string, in io.Reader, out io.Writer) int {
 	if err := restrict(); err != nil {
@@ -105,7 +109,7 @@ func Child(args []string, in io.Reader, out io.Writer) int {
 	d, err := workloads.Parse(t.Definition)
 	var result json.RawMessage
 	if err == nil {
-		result, err = handlers.Run(context.Background(), d, p, t.Input, t.Params)
+		result, err = runHandler(context.Background(), d, p, t.Input, t.Params)
 	}
 	if err != nil {
 		_ = p.out.Encode(message{Type: "failed", Error: handlers.Wrap(err)})
@@ -235,6 +239,10 @@ func (r *Runner) Run(parent context.Context, t Task, b Broker, peak *Peak) (json
 	_ = stdin.Close()
 	_ = cmd.Wait()
 	<-watched
+	// The last word about memory, also when the result came just before the watcher noticed.
+	if memory.note(finalPeak(cmd.ProcessState)); memory.over.Load() {
+		return nil, memory.error()
+	}
 	return result, err
 }
 
@@ -294,23 +302,36 @@ type watcher struct {
 	process *process.Process
 	limitMB int
 	peak    *Peak
+	over    atomic.Bool
 	stop    context.CancelCauseFunc
 }
 
-// look measures once and tells whether the process may go on.
+func (w *watcher) error() error {
+	return &handlers.Error{Code: CodeMemoryLimit, Message: fmt.Sprintf("the task used more than its %d MB of memory", w.limitMB)}
+}
+
+// note remembers the most memory that has been seen, and whether it was too much.
+func (w *watcher) note(bytes uint64) {
+	mb := uint32(min(bytes>>20, math.MaxUint32))
+	for old := w.peak.v.Load(); mb > old && !w.peak.v.CompareAndSwap(old, mb); old = w.peak.v.Load() {
+	}
+	if bytes > uint64(max(0, w.limitMB))<<20 {
+		w.over.Store(true)
+	}
+}
+
+// look measures once and tells whether the process may go on. Where the system remembers the peak, a short one between
+// two looks counts too.
 func (w *watcher) look() bool {
 	if w.process == nil {
 		return true
 	}
-	m, err := w.process.MemoryInfo()
-	if err != nil || m == nil {
-		return true
+	if m, err := w.process.MemoryInfo(); err == nil && m != nil {
+		w.note(m.RSS)
 	}
-	mb := uint32(m.RSS >> 20)
-	for old := w.peak.v.Load(); mb > old && !w.peak.v.CompareAndSwap(old, mb); old = w.peak.v.Load() {
-	}
-	if int(mb) > w.limitMB {
-		w.stop(&handlers.Error{Code: CodeMemoryLimit, Message: fmt.Sprintf("the task used more than its %d MB of memory", w.limitMB)})
+	w.note(currentPeak(w.process.Pid))
+	if w.over.Load() {
+		w.stop(w.error())
 		return false
 	}
 	return true
