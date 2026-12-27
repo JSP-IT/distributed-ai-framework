@@ -21,6 +21,16 @@ Environment variables. Those marked *secret* can also come from a file: `DAF_SEC
 | `DAF_HISTORY_DAYS` | `90` | Finished jobs are deleted after this; `0` keeps them |
 | `DAF_METRICS_DAYS` | `14` | Measurements of the nodes |
 
+Single sign-on. These names are the same in other applications, so they do not begin with `DAF_`:
+
+| Variable | Default | |
+|---|---|---|
+| `OIDC_ISSUER` | | Turns [single sign-on](single-sign-on.md) on. The issuer's address exactly as the provider gives it, such as `https://auth.example.com/realms/example`. It must be https, or a `localhost` or `*.localhost` address |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | | Needed with the issuer. The second one is a *secret* |
+| `OIDC_PROVIDER_NAME` | | Name on the sign-in button |
+| `AUTH_LOCAL_LOGIN` | `true` | `false` leaves only single sign-on. Without an issuer it has no effect |
+| `OIDC_ALLOW_HTTP` | `false` | `true` accepts an issuer with http in a network that you trust. Passwords then travel without encryption |
+
 A shorter lease recovers sooner and is more easily fooled by a bad connection.
 
 ## Agent

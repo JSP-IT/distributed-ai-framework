@@ -49,6 +49,7 @@ type Engine struct {
 	log   *slog.Logger
 	ca    *pki.CA
 	signs ed25519.PrivateKey
+	box   *pki.Box
 
 	mu     sync.Mutex
 	nodes  map[string]*nodeState
@@ -69,7 +70,7 @@ func New(ctx context.Context, db *pgxpool.Pool, cfg *config.Config, log *slog.Lo
 		return nil, err
 	}
 	e := &Engine{logins: &throttle{fails: map[string][]time.Time{}},
-		db: db, cfg: cfg, log: log, nodes: map[string]*nodeState{}, leases: map[string]*lease{},
+		db: db, cfg: cfg, log: log, box: box, nodes: map[string]*nodeState{}, leases: map[string]*lease{},
 		refused: map[string]map[string]time.Time{}, defs: map[string]workloads.Signed{}, kick: make(chan struct{}, 1),
 	}
 	raw, err := e.secret(ctx, box, "ca", func() ([]byte, error) {

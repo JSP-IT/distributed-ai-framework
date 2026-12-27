@@ -31,12 +31,23 @@ type Config struct {
 	AdminEmail    string
 	AdminPassword string
 
+	SSO        *SingleSignOn // nil without single sign-on
+	LocalLogin bool          // signing in with a password; only single sign-on can replace it
+
 	Heartbeat time.Duration
 	Lease     time.Duration
 	NodeCert  time.Duration
 
 	HistoryDays int // 0 keeps finished jobs until someone deletes them
 	MetricsDays int
+}
+
+// SingleSignOn has the settings of an OpenID Connect provider.
+type SingleSignOn struct {
+	Issuer       string
+	ClientID     string
+	ClientSecret string
+	Name         string // on the sign-in button; empty for a translated text
 }
 
 type reader struct {
@@ -71,8 +82,8 @@ func (r *reader) number(name string, def, low, high int) int {
 	return n
 }
 
-func (r *reader) yes(name string) bool {
-	switch r.text(name, "false") {
+func (r *reader) yes(name string, def bool) bool {
+	switch r.text(name, strconv.FormatBool(def)) {
 	case "true":
 		return true
 	case "false":
@@ -88,7 +99,7 @@ func Load(get func(string) string) (*Config, error) {
 	c := &Config{
 		DatabaseURL: r.secret("DAF_DATABASE_URL"), HTTPAddr: r.text("DAF_HTTP_ADDR", "127.0.0.1:8520"),
 		PublicURL: strings.TrimRight(r.text("DAF_PUBLIC_URL", "http://localhost:8520"), "/"),
-		TLSCert:   r.text("DAF_HTTP_TLS_CERT", ""), TLSKey: r.text("DAF_HTTP_TLS_KEY", ""), TrustProxy: r.yes("DAF_TRUST_PROXY"),
+		TLSCert:   r.text("DAF_HTTP_TLS_CERT", ""), TLSKey: r.text("DAF_HTTP_TLS_KEY", ""), TrustProxy: r.yes("DAF_TRUST_PROXY", false),
 		GRPCAddr: r.text("DAF_GRPC_ADDR", ":8521"), AdminEmail: r.text("DAF_ADMIN_EMAIL", ""), AdminPassword: r.secret("DAF_ADMIN_PASSWORD"),
 		Heartbeat:   time.Duration(r.number("DAF_HEARTBEAT_SECONDS", 5, 1, 60)) * time.Second,
 		Lease:       time.Duration(r.number("DAF_LEASE_SECONDS", 30, 3, 3600)) * time.Second,
@@ -117,5 +128,28 @@ func Load(get func(string) string) (*Config, error) {
 	if c.Lease < 2*c.Heartbeat {
 		r.errs = append(r.errs, errors.New("DAF_LEASE_SECONDS must be at least twice DAF_HEARTBEAT_SECONDS"))
 	}
+	c.SSO, c.LocalLogin = r.singleSignOn()
 	return c, errors.Join(r.errs...)
+}
+
+// singleSignOn reads the settings that have the same names in every application of the same owner, so without DAF_.
+func (r *reader) singleSignOn() (*SingleSignOn, bool) {
+	s := &SingleSignOn{Issuer: r.text("OIDC_ISSUER", ""), ClientID: r.text("OIDC_CLIENT_ID", ""), ClientSecret: r.secret("OIDC_CLIENT_SECRET"), Name: r.text("OIDC_PROVIDER_NAME", "")}
+	insecure, local := r.yes("OIDC_ALLOW_HTTP", false), r.yes("AUTH_LOCAL_LOGIN", true)
+	if s.Issuer == "" && s.ClientID == "" && s.ClientSecret == "" {
+		return nil, true // alone; there is only the password
+	}
+	if s.Issuer == "" || s.ClientID == "" || s.ClientSecret == "" {
+		r.errs = append(r.errs, errors.New("OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are needed together"))
+		return nil, true
+	}
+	u, err := url.Parse(s.Issuer)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.RawQuery != "" || u.Fragment != "" {
+		r.errs = append(r.errs, errors.New("OIDC_ISSUER must look like https://auth.example.com/realms/example"))
+		return nil, true
+	}
+	if host := u.Hostname(); u.Scheme == "http" && !insecure && host != "localhost" && !strings.HasSuffix(host, ".localhost") {
+		r.errs = append(r.errs, errors.New("OIDC_ISSUER must use https; OIDC_ALLOW_HTTP=true allows http in a network that you trust"))
+	}
+	return s, local
 }

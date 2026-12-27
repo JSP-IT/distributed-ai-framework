@@ -1,6 +1,7 @@
 package config
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -32,12 +33,35 @@ func TestLoad(t *testing.T) {
 	if c, err = load(map[string]string{"DAF_TRUST_PROXY": "true"}); err != nil || !c.TrustProxy {
 		t.Fatalf("%+v %v", c, err)
 	}
+	sso := func(more map[string]string) map[string]string {
+		all := map[string]string{"OIDC_ISSUER": "https://auth.example.com/realms/x", "OIDC_CLIENT_ID": "daf", "OIDC_CLIENT_SECRET": "s"}
+		maps.Copy(all, more)
+		return all
+	}
+	if c, err = load(map[string]string{"AUTH_LOCAL_LOGIN": "false", "OIDC_PROVIDER_NAME": "X"}); err != nil || c.SSO != nil || !c.LocalLogin {
+		t.Fatalf("without a provider the password stays: %+v %v", c, err)
+	}
+	if c, err = load(sso(map[string]string{"AUTH_LOCAL_LOGIN": "false", "OIDC_CLIENT_SECRET": "", "OIDC_CLIENT_SECRET_FILE": file})); err != nil || c.SSO == nil || c.SSO.ClientSecret != "postgres://from-a-file" || c.LocalLogin {
+		t.Fatalf("%+v %v", c, err)
+	}
+	for issuer, want := range map[string]bool{"http://localhost:8080/realms/x": true, "http://auth.workbench.localhost": true, "https://auth.internal": true,
+		"http://auth.internal": false, "http://notlocalhost": false, "http://localhost.example.com": false, "auth.example.com": false, "ftp://localhost": false} {
+		if _, err := load(sso(map[string]string{"OIDC_ISSUER": issuer})); (err == nil) != want {
+			t.Errorf("%s: %v", issuer, err)
+		}
+	}
+	if _, err = load(sso(map[string]string{"OIDC_ISSUER": "http://auth.internal", "OIDC_ALLOW_HTTP": "true"})); err != nil {
+		t.Error(err)
+	}
 	for name, change := range map[string]map[string]string{
 		"DAF_DATABASE_URL":        {"DAF_DATABASE_URL": ""},
 		"DAF_SECRET_KEY":          {"DAF_SECRET_KEY": "c2hvcnQ="},
 		"DAF_HTTP_TLS_CERT":       {"DAF_HTTP_TLS_CERT": "a.pem"},
 		"DAF_LEASE_SECONDS must":  {"DAF_LEASE_SECONDS": "5"},
 		"DAF_HEARTBEAT_SECONDS":   {"DAF_HEARTBEAT_SECONDS": "often"},
+		"OIDC_ISSUER, ":           {"OIDC_ISSUER": "https://auth.example.com"},
+		"OIDC_CLIENT_ID and":      {"OIDC_CLIENT_ID": "daf", "OIDC_CLIENT_SECRET": "s"},
+		"AUTH_LOCAL_LOGIN":        {"AUTH_LOCAL_LOGIN": "no"},
 		"DAF_TRUST_PROXY":         {"DAF_TRUST_PROXY": "1"},
 		"DAF_PUBLIC_URL":          {"DAF_PUBLIC_URL": "ai.example.com"},
 		"DAF_DATABASE_URL_FILE: ": {"DAF_DATABASE_URL_FILE": "/does/not/exist"},

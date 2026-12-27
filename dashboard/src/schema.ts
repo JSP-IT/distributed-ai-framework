@@ -135,9 +135,89 @@ export interface paths {
         put?: never;
         /**
          * Sign out
-         * @description Sign out. For every role.
+         * @description Sign out. A session that came from single sign-on gives the address where it ends at the sign-in service too. For every role.
          */
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How people sign in here
+         * @description Whether people sign in with a password, with single sign-on or with both. The console uses the rest to decide what its sign-in page shows.
+         */
+        get: operations["signInMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start single sign-on
+         * @description For browsers. Leads to the sign-in service and from there to the page next. It works also for someone who has already signed in.
+         */
+        get: operations["startSingleSignOn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish single sign-on
+         * @description The sign-in service sends the browser here. Starts a session, or shows in the console why not.
+         */
+        get: operations["finishSingleSignOn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/backchannel-logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A session has ended at the sign-in service
+         * @description OpenID Connect Back-Channel Logout 1.0, for the sign-in service. The signature of the token is the authorization. Ends the sessions that came from that session.
+         */
+        post: operations["signedOutElsewhere"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1687,6 +1767,8 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             lastLoginAt: string | null;
+            /** @description The sign-in service decides the name, the email address and the role at every sign-in */
+            singleSignOn: boolean;
         };
         /** @description A person to add. */
         NewUser: {
@@ -1742,6 +1824,28 @@ export interface components {
              */
             maxClassification?: "public" | "internal" | "confidential" | "restricted";
             expiresInDays?: number;
+        };
+        /** @description How people sign in. */
+        SignInMethods: {
+            /** @description With an email address and a password */
+            password: boolean;
+            /** @description At /auth/oidc/login */
+            singleSignOn: boolean;
+            /** @description Name of the sign-in service for the button; can be empty */
+            providerName: string;
+            /** @description This browser has just signed out */
+            signedOut: boolean;
+            /** @description The console leads straight to single sign-on */
+            redirect: boolean;
+        };
+        /** @description Where to go after signing out. */
+        SignedOut: {
+            location: string;
+        };
+        /** @description Why the token was not taken. */
+        SignOutRefused: {
+            /** @enum {string} */
+            error: "invalid_request" | "unavailable";
         };
     };
     responses: {
@@ -1965,6 +2069,7 @@ export interface operations {
             };
             400: components["responses"]["E400"];
             401: components["responses"]["E401"];
+            403: components["responses"]["E403"];
             413: components["responses"]["E413"];
             422: components["responses"]["E422"];
             429: components["responses"]["E429"];
@@ -1979,6 +2084,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Signed out here. The browser goes to location to sign out from the sign-in service too */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
             /** @description Done */
             204: {
                 headers: {
@@ -1988,6 +2102,169 @@ export interface operations {
             };
             401: components["responses"]["E401"];
             403: components["responses"]["E403"];
+        };
+    };
+    signInMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
+                };
+            };
+        };
+    };
+    startSingleSignOn: {
+        parameters: {
+            query?: {
+                /** @description A page of this console, beginning with one slash; anything else is the first page */
+                next?: string;
+                /** @description The language that the person has chosen elsewhere; it is saved for the person. Other values than en and fi are ignored */
+                lang?: string;
+                /** @description The language of the sign-in page, when the person has not chosen one */
+                ui_locales?: string;
+                /** @description 1 when a page leads here by itself; it does not do so again for a minute */
+                auto?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the next page */
+            302: {
+                headers: {
+                    /** @description Where to go */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["E404"];
+            /** @description The sign-in service does not answer; the console tells so */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    finishSingleSignOn: {
+        parameters: {
+            query?: {
+                /** @description From the start of the sign-in */
+                state?: string;
+                /** @description From the sign-in service */
+                code?: string;
+                /** @description From the sign-in service, when it refused */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the next page */
+            302: {
+                headers: {
+                    /** @description Where to go */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The sign-in took too long, was not started in this browser or was refused */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/plain": string;
+                };
+            };
+            /** @description The person has no role here, the account is closed, or the email address does not fit */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/plain": string;
+                };
+            };
+            404: components["responses"]["E404"];
+            /** @description The sign-in service does not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    signedOutElsewhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The signed logout token. */
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    /** @description The name comes from the standard */
+                    logout_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Done, also when there was no such session */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token is missing or not valid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignOutRefused"];
+                };
+            };
+            404: components["responses"]["E404"];
+            /** @description The keys of the sign-in service cannot be fetched */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignOutRefused"];
+                };
+            };
         };
     };
     me: {

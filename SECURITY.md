@@ -37,6 +37,11 @@ Security fixes go to the latest release.
 - **People:** passwords are hashed with argon2id and have at least 12 characters. Five wrong passwords for an account, or
   twenty from an address, stop new attempts for 15 minutes. Sessions last 12 hours in an `HttpOnly`, `SameSite=Strict`
   cookie, which is `Secure` when `DAF_PUBLIC_URL` begins with https. A changed role or password ends them.
+- **Single sign-on** (optional, [how it works](docs/single-sign-on.md)): authorization code with PKCE, `state` and
+  `nonce`; the signature, issuer, audience and time of every token are checked with `go-oidc`. An existing account is
+  linked only through a verified email address. The ID token is stored encrypted, for signing out, and the access token
+  is not kept. The provider can end sessions here, and only with a token that it has signed. A role that changes at the
+  provider is in use after the next sign-in, at the latest in 12 hours.
 - **Programs:** API tokens with a role, a highest data classification and, if wanted, an end date. The database has only
   the hashes of tokens and sessions.
 - **Authorization:** four roles, checked for every operation ([who may do what](docs/api.md#access)). An auditor reads the
@@ -69,7 +74,8 @@ Security fixes go to the latest release.
 - Inputs and results are not encrypted in the database. Delete the inputs with `discardInputs`, or encrypt the disk.
 - An administrator of the database can remove the protection of the audit log. Limit who that is.
 - Text in a document can mislead a model. Treat what a model writes as a suggestion.
-- There is no single sign-on or second factor yet, and the counter of failed sign-ins starts again with the controller.
+- The console itself has no second factor; the provider of single sign-on can have one. The counter of failed sign-ins
+  starts again with the controller.
 - The controller's authority cannot be replaced without enrolling the nodes again.
 
 ## Operating it

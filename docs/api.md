@@ -12,7 +12,7 @@ An administrator makes a token under **Users and tokens**, with a role, a highes
 curl -H "Authorization: Bearer $DAF_TOKEN" https://ai.example.com/api/v1/overview
 ```
 
-People and tokens have the same roles:
+People and tokens have the same roles, also with [single sign-on](single-sign-on.md):
 
 | | `viewer` | `auditor` | `operator` | `admin` |
 |---|---|---|---|---|
