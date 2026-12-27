@@ -6,7 +6,7 @@ WORKDIR /src/dashboard
 COPY dashboard/package.json dashboard/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY dashboard ./
-RUN npm run build
+RUN npm run build && node scripts/check-licenses.mjs --texts /console-licenses.txt
 
 FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
@@ -14,6 +14,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=console /src/dashboard/dist ./dashboard/dist
+COPY --from=console /console-licenses.txt /tmp/
+RUN mkdir -p /out/licenses && cp LICENSE NOTICE /out/licenses/ \
+  && go run ./scripts/licenses -o /out/licenses/THIRD-PARTY-LICENSES.txt /tmp/console-licenses.txt
 ARG TARGETOS TARGETARCH VERSION=0.1.0-dev
 ENV CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOFLAGS=-trimpath
 RUN go build -ldflags "-s -w -X github.com/JSP-IT/distributed-ai-framework/internal/version.Version=$VERSION" \
@@ -22,7 +25,7 @@ RUN go build -ldflags "-s -w -X github.com/JSP-IT/distributed-ai-framework/inter
 
 FROM scratch AS controller
 COPY --from=build /out/daf-controller /out/dafctl /usr/local/bin/
-COPY LICENSE NOTICE /licenses/
+COPY --from=build /out/licenses /licenses
 USER 65532:65532
 ENV DAF_HTTP_ADDR=:8520
 EXPOSE 8520 8521
@@ -34,7 +37,7 @@ COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /out/daf-agent /usr/local/bin/
 COPY --from=build --chown=65532:65532 /out/data /var/lib/daf-agent
 COPY --from=build /out/root /
-COPY LICENSE NOTICE /licenses/
+COPY --from=build /out/licenses /licenses
 USER 65532:65532
 ENV DAF_AGENT_CONFIG=/etc/daf-agent/agent.yaml DAF_DATA_DIR=/var/lib/daf-agent
 VOLUME /var/lib/daf-agent

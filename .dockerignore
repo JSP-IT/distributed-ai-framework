@@ -11,6 +11,7 @@
 !dashboard
 !internal
 !scheduler
+!scripts/licenses
 !workloads
 dashboard/node_modules
 dashboard/dist/*

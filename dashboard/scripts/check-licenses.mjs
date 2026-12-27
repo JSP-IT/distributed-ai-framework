@@ -1,6 +1,6 @@
 // Fails when a package that is shipped has a licence that does not suit an Apache-2.0 application.
-// Run after `npm ci`: node scripts/check-licenses.mjs [--list]
-import { readFileSync } from 'node:fs';
+// Run after `npm ci`: node scripts/check-licenses.mjs [--list] [--texts <file>]
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,7 +30,7 @@ for (const [path, entry] of Object.entries(read('package-lock.json').packages)) 
     throw err;
   }
   const { name, version, license, licenses } = manifest;
-  packages.push({ name, version, license: license?.type ?? license ?? licenses?.map((l) => l.type).join(' OR ') ?? 'UNKNOWN' });
+  packages.push({ path, name, version, license: license?.type ?? license ?? licenses?.map((l) => l.type).join(' OR ') ?? 'UNKNOWN' });
 }
 if (packages.length === 0) throw new Error('No packages found');
 
@@ -42,3 +42,17 @@ console.log(`Checked ${packages.length} packages:`, counts);
 const refused = packages.filter((p) => !allowed(p.license));
 for (const p of refused) console.error(`Not allowed: ${p.name}@${p.version}: ${p.license}`);
 if (refused.length > 0) process.exitCode = 1;
+
+// The licence texts for the images and archives; scripts/licenses adds them after those of the Go modules.
+const at = process.argv.indexOf('--texts');
+if (at > 0) {
+  const texts = packages.map(({ path, name, version }) => {
+    const files = readdirSync(join(root, path)).filter((f) => /^(licen[cs]e|copying|notice)([._-].*)?$/i.test(f));
+    if (!files.length) {
+      console.error(`No licence text: ${name}@${version}`);
+      process.exitCode = 1;
+    }
+    return files.map((f) => `\n${'='.repeat(80)}\n${name} ${version} (${f})\n\n${readFileSync(join(root, path, f), 'utf8').trim()}\n`).join('');
+  });
+  writeFileSync(process.argv[at + 1], texts.join(''));
+}
