@@ -31,5 +31,15 @@ First version: distributed tasks over the computers that you already have.
   Handlet.
 - **Experimental interface** for dividing one model between computers, without an implementation.
 
+### Fixed
+
+Found after the code was published and before the first release:
+
+- A quick task could go over its memory limit between two measurements and still succeed. The peak now counts.
+- The agent did not start with its default name when the computer's name was too long or had other characters.
+- The agent's log and its messages about mistakes in the configuration file no longer repeat values from the file, such as
+  an API key in a wrong place.
+- Strange numbers from `nvidia-smi` and other sources of measurements are unknown or bounded, not wrapped around.
+
 [Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/commits/main
 [0.1.0]: https://github.com/JSP-IT/distributed-ai-framework/releases/tag/v0.1.0
