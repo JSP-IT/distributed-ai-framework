@@ -1,4 +1,5 @@
-// dafctl uses a controller from the command line: it enrolls nodes, submits jobs, reads results and measures.
+// dafctl uses a controller from the command line: it enrolls nodes, submits jobs, reads results and measures how fast
+// the computers and models are.
 package main
 
 import (
@@ -12,6 +13,7 @@ import (
 	"os/signal"
 	"slices"
 	"strings"
+	"syscall"
 	"text/tabwriter"
 	"time"
 
@@ -35,15 +37,20 @@ const usage = `Usage: dafctl <command>
   results [--stage s] <id>       print the results as JSON Lines
   cancel <id>
   history [--status s]           print the latest attempts: which node did what
-  bench --single node [--items n] [--rounds n] [--kind model|cpu]
-                                 run the same batch on one node and on all of them, and compare
+  bench [--model m]... [--single node | --only node...] [--prompts set] [--items n] [--rounds n]
+        [--json file] [--markdown file] [--names] [--kind model|cpu]
+                                 measure how fast models answer: on all nodes, on one node against all of them
+                                 (--single), or on each named node alone (--only). Sets of prompts: short-en, short-fi,
+                                 long-en, long-fi. The results have "computer 1" instead of names without --names
+  bench compare <a.json> <b.json>
+                                 compare two results of bench --json that did the same work
   version
 
 Environment: DAF_URL (default http://localhost:8520) and DAF_TOKEN, an API token of the controller. For the first steps
 DAF_EMAIL and DAF_PASSWORD work too. DAF_TOKEN_FILE and DAF_PASSWORD_FILE read the secret from a file.`
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "dafctl:", err)
@@ -92,6 +99,12 @@ func run(ctx context.Context, args []string) error {
 		return nil
 	}
 	command := args[0]
+	if command == "bench" && len(args) > 1 && args[1] == "compare" { // needs no controller
+		if len(args) != 4 {
+			return errors.New("bench compare takes the names of two files; see dafctl help")
+		}
+		return compare(os.Stdout, args[2], args[3])
+	}
 	if command == "version" {
 		fmt.Println(version.Version)
 		return nil
@@ -105,11 +118,17 @@ func run(ctx context.Context, args []string) error {
 	wait := f.Bool("wait", false, "")
 	stage := f.String("stage", "", "")
 	status := f.String("status", "", "")
-	b := bench{}
+	b := bench{log: os.Stderr}
+	f.Var(&b.models, "model", "")
+	f.Var(&b.only, "only", "")
 	f.StringVar(&b.single, "single", "", "")
-	f.IntVar(&b.items, "items", 60, "")
+	f.StringVar(&b.prompts, "prompts", "short-en", "")
+	f.IntVar(&b.items, "items", 0, "") // 0: the default of the kind
 	f.IntVar(&b.rounds, "rounds", 3, "")
 	f.StringVar(&b.kind, "kind", "model", "")
+	f.BoolVar(&b.names, "names", false, "")
+	f.StringVar(&b.jsonFile, "json", "", "")
+	f.StringVar(&b.markdownFile, "markdown", "", "")
 	if err := f.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -166,7 +185,8 @@ func run(ctx context.Context, args []string) error {
 	case "history":
 		return history(ctx, c, *status)
 	case "bench":
-		return b.run(ctx, c)
+		b.c = c
+		return b.run(ctx, os.Stdout)
 	}
 	return fmt.Errorf("there is no command %s; see dafctl help", command)
 }

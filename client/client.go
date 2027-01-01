@@ -114,6 +114,7 @@ type Job struct {
 	Name       string                    `json:"name"`
 	Status     string                    `json:"status"` // queued, running, succeeded, partial, failed or cancelled
 	ItemCount  int                       `json:"itemCount"`
+	CreatedAt  time.Time                 `json:"createdAt"`
 	StartedAt  *time.Time                `json:"startedAt"`
 	FinishedAt *time.Time                `json:"finishedAt"`
 	Counts     map[string]map[string]int `json:"counts"` // by stage and status

@@ -96,8 +96,8 @@ tasks at a time:
 | 12 tasks that wait 1.5 s for a simulated model | 9.21 s | 3.14 s | 2.9 times as fast |
 | 24 documents of 1 MB, work for the processor | 7.33 s | 3.71 s | 2.0 times as fast |
 
-These numbers show what the framework costs, not how fast a model is. [How they were measured, what they do not tell and
-how to measure yours](benchmarks/README.md).
+These numbers show what the framework costs, not how fast a model is. `dafctl bench` measures how fast your own computers
+and models answer, and compares them: [how it works, and how these were measured](benchmarks/README.md).
 
 ## Documentation
 
