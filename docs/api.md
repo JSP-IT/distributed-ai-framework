@@ -58,8 +58,47 @@ curl -sf -H "Authorization: Bearer $DAF_TOKEN" "$DAF_URL/api/v1/jobs/$id/results
 | `GET /api/v1/workloads` | What can be done, with the schemas |
 | `GET /api/v1/overview`, `/nodes`, `/models`, `/queue` | The cluster now |
 | `GET /api/v1/attempts`, `/stats` | History and performance |
+| `GET /api/v1/summary` | A few numbers for a common start page, below |
 | `GET /metrics` | For Prometheus, with a `viewer` token |
 | `GET /healthz`, `/readyz` | Without signing in |
+
+## A summary for a common start page
+
+`GET /api/v1/summary` gives the numbers that a start page of several applications, such as
+[AI Security Workbench](https://github.com/JSP-IT/ai-security-workbench), can show of this one:
+
+```json
+{ "version": 1,
+  "items": [
+    { "key": "nodes.online", "value": 2, "unit": "count", "of": 3, "attention": true, "path": "/nodes" },
+    { "key": "jobs.open", "value": 1, "unit": "count", "attention": false, "path": "/jobs?status=queued,running" },
+    { "key": "jobs.failed", "value": 0, "unit": "count", "attention": false, "path": "/jobs?status=partial,failed" },
+    { "key": "enrollments.waiting", "value": 0, "unit": "count", "attention": false, "path": "/enrollment" } ],
+  "keys": [ { "key": "apiToken", "name": "AI Workflow Toolkit", "expiresOn": "2027-12-27", "path": "/access" } ] }
+```
+
+| `key` | `value` | `attention` |
+|---|---|---|
+| `nodes.online` | Nodes that are connected and take tasks, `of` all approved ones | There is none, or an approved node has been away for more than a day |
+| `jobs.open` | Jobs that have not ended | never |
+| `jobs.failed` | Jobs that ended in the last 24 hours and failed, also those that failed only in part. The page lists the older ones too, newest first | There is one |
+| `enrollments.waiting` | Computers that wait for an approval; only for an administrator | There is one |
+
+`keys` has the API tokens that work and have an end, only for an administrator, who can make new ones. The day is in UTC.
+`path` is the page of the console that shows the same things.
+
+Normally no other address can read the API in a browser. `SUMMARY_ORIGIN=https://workbench.example.com` lets the pages of
+that one address read this operation with the session of the person who is signed in here. This is why it is safe:
+
+- The answer has only numbers, days and the names that an administrator gave to API tokens: no secrets, no names of people,
+  jobs or nodes, and nothing that the person could not see in the console.
+- Only this path, only `GET` and only exactly that address. Requests that need a preflight, all changes among them, are
+  refused as before.
+- The cookie stays `SameSite=Strict`. So the browser sends it only when both addresses are under the same site, such as
+  `workbench.example.com` and `daf.example.com`.
+- Asking again and again does not make the session longer: it ends 12 hours after signing in.
+
+Without a session the answer is 401, and that address can read it too, so the page can ask the person to sign in.
 
 ## Errors
 

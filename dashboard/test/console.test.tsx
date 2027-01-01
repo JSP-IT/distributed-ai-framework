@@ -314,6 +314,21 @@ describe('the console', () => {
     });
   });
 
+  it('opens the list of jobs with the status that the address has', async () => {
+    const asked = () => calls.filter((c) => c.path.startsWith('/jobs?')).at(-1)?.path;
+    open('/jobs?status=partial,failed');
+    expect((await screen.findByRole('button', { name: 'With failures' })).getAttribute('aria-pressed')).toBe('true');
+    expect(asked()).toContain('&status=partial,failed&');
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    await waitFor(() => expect(asked()).toContain('&status=queued,running&'));
+    fireEvent.click(screen.getByRole('link', { name: 'Jobs' })); // the menu shows all of them again
+    await waitFor(() => expect(asked()).toContain('&status=&'));
+    cleanup();
+    open('/jobs?status=nonsense%26after=x');
+    await screen.findByRole('button', { name: 'Open' });
+    expect(asked()).toContain('&status=&');
+  });
+
   it('asks before an emergency stop', async () => {
     HTMLDialogElement.prototype.showModal = function () { this.open = true; };
     open('/nodes/n1');

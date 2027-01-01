@@ -652,6 +652,32 @@
         }
       }
     },
+    "/api/v1/summary": {
+      "get": {
+        "operationId": "summary",
+        "tags": [
+          "Cluster"
+        ],
+        "summary": "Numbers for a common start page",
+        "x-role": "viewer",
+        "description": "A few numbers for a start page that several applications share, and the days when API tokens end. For every role: the numbers concern only what the caller can see in the console, enrollments.waiting and keys come only to an administrator. With the setting SUMMARY_ORIGIN a page of that one origin can read this operation, and no other, with the signed-in person's own session.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartPageSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          }
+        }
+      }
+    },
     "/api/v1/events": {
       "get": {
         "operationId": "events",
@@ -3943,6 +3969,103 @@
           "jobs",
           "openNotifications",
           "pendingEnrollments"
+        ],
+        "additionalProperties": false
+      },
+      "StartPageSummary": {
+        "type": "object",
+        "description": "Numbers and days only: no titles of jobs, names of people or secrets.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "const": 1
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "nodes.online",
+                    "jobs.open",
+                    "jobs.failed",
+                    "enrollments.waiting"
+                  ],
+                  "description": "nodes.online: nodes that are connected and take tasks, of all approved nodes. jobs.open: jobs that have not ended. jobs.failed: jobs that ended in the last 24 hours and failed, also those that failed only in part. enrollments.waiting: computers that wait for an approval."
+                },
+                "value": {
+                  "type": "integer"
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "count",
+                    "percent"
+                  ]
+                },
+                "of": {
+                  "type": "integer",
+                  "description": "The whole that the value is a part of"
+                },
+                "attention": {
+                  "type": "boolean",
+                  "description": "Somebody should look at it"
+                },
+                "path": {
+                  "type": "string",
+                  "description": "The page of the console that shows the same things"
+                }
+              },
+              "required": [
+                "key",
+                "value",
+                "unit",
+                "attention",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "keys": {
+            "type": "array",
+            "description": "API tokens that work and have an end. Only for an administrator.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "apiToken"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The name that an administrator gave"
+                },
+                "expiresOn": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "The day in UTC"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "expiresOn",
+                "path"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "version",
+          "items"
         ],
         "additionalProperties": false
       },

@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/v1/summary`: a few numbers for a common start page of several applications, and the days when API tokens end
+  ([docs/api.md](docs/api.md#a-summary-for-a-common-start-page)). With the new setting `SUMMARY_ORIGIN` the pages of one
+  other address can read it, and nothing else, with the person's own session. Off by default.
+- The list of jobs keeps the chosen status in its address, so that other pages can link to the open or the failed jobs.
+
 ### Changed
 
 - The documents tell that Ollama has been tried with real models, and what has not.

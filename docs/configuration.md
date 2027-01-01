@@ -31,6 +31,12 @@ Single sign-on. These names are the same in other applications, so they do not b
 | `AUTH_LOCAL_LOGIN` | `true` | `false` leaves only single sign-on. Without an issuer it has no effect |
 | `OIDC_ALLOW_HTTP` | `false` | `true` accepts an issuer with http in a network that you trust. Passwords then travel without encryption |
 
+A common start page. This name is the same in other applications too:
+
+| Variable | Default | |
+|---|---|---|
+| `SUMMARY_ORIGIN` | | The one address, such as `https://workbench.example.com`, whose pages may read [the summary](api.md#a-summary-for-a-common-start-page) in the browser of a signed-in person. Write it as browsers do: scheme and name in small letters, a port only if it is not the usual one, no path and no slash at the end. Anything else stops the start with a message. Empty: no other address |
+
 A shorter lease recovers sooner and is more easily fooled by a bad connection.
 
 ## Agent

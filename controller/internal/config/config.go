@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +34,8 @@ type Config struct {
 
 	SSO        *SingleSignOn // nil without single sign-on
 	LocalLogin bool          // signing in with a password; only single sign-on can replace it
+
+	SummaryOrigin string // the one other origin that may read /api/v1/summary in a browser; empty for none
 
 	Heartbeat time.Duration
 	Lease     time.Duration
@@ -128,8 +131,29 @@ func Load(get func(string) string) (*Config, error) {
 	if c.Lease < 2*c.Heartbeat {
 		r.errs = append(r.errs, errors.New("DAF_LEASE_SECONDS must be at least twice DAF_HEARTBEAT_SECONDS"))
 	}
+	c.SummaryOrigin = r.origin("SUMMARY_ORIGIN")
 	c.SSO, c.LocalLogin = r.singleSignOn()
 	return c, errors.Join(r.errs...)
+}
+
+var originForm = regexp.MustCompile(`^https?://[a-z0-9-]+(\.[a-z0-9-]+)*(:[1-9][0-9]{0,4})?$`)
+
+// origin reads an address in the form in which a browser sends it in the header Origin, because the two are compared as
+// they are. So capital letters, a path, a slash at the end and the usual port of the scheme are mistakes.
+func (r *reader) origin(name string) string {
+	v := r.text(name, "")
+	if v == "" {
+		return ""
+	}
+	u, err := url.Parse(v)
+	if err == nil && u.Port() != "" {
+		_, err = strconv.ParseUint(u.Port(), 10, 16)
+	}
+	if err != nil || !originForm.MatchString(v) || (u.Scheme == "https" && u.Port() == "443") || (u.Scheme == "http" && u.Port() == "80") {
+		r.errs = append(r.errs, fmt.Errorf("%s must be one origin such as https://workbench.example.com: small letters, no path, no slash at the end and no usual port", name))
+		return ""
+	}
+	return v
 }
 
 // singleSignOn reads the settings that have the same names in every application of the same owner, so without DAF_.

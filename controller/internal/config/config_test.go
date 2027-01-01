@@ -33,6 +33,18 @@ func TestLoad(t *testing.T) {
 	if c, err = load(map[string]string{"DAF_TRUST_PROXY": "true"}); err != nil || !c.TrustProxy {
 		t.Fatalf("%+v %v", c, err)
 	}
+	if c.SummaryOrigin != "" {
+		t.Error("nobody else reads the summary without the setting")
+	}
+	for origin, want := range map[string]bool{"https://workbench.example.com": true, "http://localhost:8500": true, "https://intra:8443": true,
+		"*": false, "null": false, "workbench.example.com": false, "https://workbench.example.com/": false, "https://workbench.example.com/start": false, "https://Workbench.example.com": false,
+		"https://workbench.example.com:443": false, "http://workbench.example.com:80": false, "https://a@workbench.example.com": false, "https://*.example.com": false,
+		"https://a.example.com,https://b.example.com": false, "https://a.example.com https://b.example.com": false, "https://a.example.com:99999": false, "ftp://a.example.com": false} {
+		c, err := load(map[string]string{"SUMMARY_ORIGIN": origin})
+		if (err == nil) != want || (want && c.SummaryOrigin != origin) || (!want && !strings.Contains(err.Error(), "SUMMARY_ORIGIN must be one origin")) {
+			t.Errorf("SUMMARY_ORIGIN=%s: %v", origin, err)
+		}
+	}
 	sso := func(more map[string]string) map[string]string {
 		all := map[string]string{"OIDC_ISSUER": "https://auth.example.com/realms/x", "OIDC_CLIENT_ID": "daf", "OIDC_CLIENT_SECRET": "s"}
 		maps.Copy(all, more)

@@ -30,10 +30,11 @@ import (
 )
 
 const (
-	cookieName = "daf_session"
-	sessionAge = 12 * 3600
-	smallBody  = 1 << 20
-	jobBody    = 64 << 20
+	cookieName  = "daf_session"
+	sessionAge  = 12 * 3600
+	summaryPath = "/api/v1/summary"
+	smallBody   = 1 << 20
+	jobBody     = 64 << 20
 	// CSRFHeader must come with every change that uses the session cookie. Other sites cannot send it.
 	CSRFHeader = "X-Requested-With"
 )
@@ -57,16 +58,17 @@ const Public = "public"
 
 // Server serves the API and the console.
 type Server struct {
-	e          *core.Engine
-	log        *slog.Logger
-	secure     bool
-	trustProxy bool
-	public     string
-	sso        *signin.Provider // nil without single sign-on
-	ssoName    string
-	local      bool // signing in with a password
-	index      []byte
-	Routes     []Route
+	e             *core.Engine
+	log           *slog.Logger
+	secure        bool
+	trustProxy    bool
+	public        string
+	sso           *signin.Provider // nil without single sign-on
+	ssoName       string
+	local         bool   // signing in with a password
+	summaryOrigin string // the start page that may read the summary; empty for none
+	index         []byte
+	Routes        []Route
 }
 
 type created struct {
@@ -78,7 +80,7 @@ type noContent struct{}
 
 // New makes the HTTP handler.
 func New(e *core.Engine, console fs.FS, cfg *config.Config, log *slog.Logger) (*Server, http.Handler) {
-	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy, public: cfg.PublicURL, local: cfg.LocalLogin}
+	s := &Server{e: e, log: log, secure: strings.HasPrefix(cfg.PublicURL, "https://"), trustProxy: cfg.TrustProxy, public: cfg.PublicURL, local: cfg.LocalLogin, summaryOrigin: cfg.SummaryOrigin}
 	s.index, _ = fs.ReadFile(console, "index.html")
 	if cfg.SSO != nil {
 		s.sso, s.ssoName = signin.New(*cfg.SSO, cfg.PublicURL+callbackPath), cfg.SSO.Name
@@ -165,6 +167,9 @@ func (s *Server) principal(r *http.Request) (*core.Principal, error) {
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request, route Route) {
 	w.Header().Set("Cache-Control", "no-store")
+	if route.Path == summaryPath {
+		s.shareSummary(w, r)
+	}
 	req := &request{Request: r, w: w}
 	if route.Role != Public {
 		p, err := s.principal(r)
@@ -196,6 +201,21 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, route Route) {
 		s.json(w, v.status, v.body)
 	default:
 		s.json(w, http.StatusOK, v)
+	}
+}
+
+// shareSummary lets one other origin read this answer with the person's own session, also the one that asks to sign in.
+// It is the only place where the API is open to another origin: there is no answer to a preflight request, so other
+// methods and headers of other origins stay closed.
+func (s *Server) shareSummary(w http.ResponseWriter, r *http.Request) {
+	if s.summaryOrigin == "" || r.Method != http.MethodGet {
+		return
+	}
+	h := w.Header()
+	h.Add("Vary", "Origin")
+	if r.Header.Get("Origin") == s.summaryOrigin {
+		h.Set("Access-Control-Allow-Origin", s.summaryOrigin)
+		h.Set("Access-Control-Allow-Credentials", "true")
 	}
 }
 
@@ -364,6 +384,7 @@ func (s *Server) routes() []Route {
 
 		// Cluster
 		{Method: "GET", Path: "/api/v1/overview", Role: viewer, do: func(r *request) (any, error) { return e.Overview(r.Context()) }},
+		{Method: "GET", Path: summaryPath, Role: viewer, do: func(r *request) (any, error) { return e.StartPage(r.Context(), r.p) }},
 		{Method: "GET", Path: "/api/v1/events", Role: viewer, do: s.events},
 		{Method: "GET", Path: "/api/v1/cluster/metrics", Role: viewer, do: func(r *request) (any, error) {
 			h, err := r.number("hours", 1, 1, 2160)
