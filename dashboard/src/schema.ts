@@ -268,6 +268,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Numbers for a common start page
+         * @description A few numbers for a start page that several applications share, and the days when API tokens end. For every role: the numbers concern only what the caller can see in the console, enrollments.waiting and keys come only to an administrator. With the setting SUMMARY_ORIGIN a page of that one origin can read this operation, and no other, with the signed-in person's own session.
+         */
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events": {
         parameters: {
             query?: never;
@@ -1251,6 +1271,40 @@ export interface components {
             };
             openNotifications: number;
             pendingEnrollments: number;
+        };
+        /** @description Numbers and days only: no titles of jobs, names of people or secrets. */
+        StartPageSummary: {
+            /** @constant */
+            version: 1;
+            items: {
+                /**
+                 * @description nodes.online: nodes that are connected and take tasks, of all approved nodes. jobs.open: jobs that have not ended. jobs.failed: jobs that ended in the last 24 hours and failed, also those that failed only in part. enrollments.waiting: computers that wait for an approval.
+                 * @enum {string}
+                 */
+                key: "nodes.online" | "jobs.open" | "jobs.failed" | "enrollments.waiting";
+                value: number;
+                /** @enum {string} */
+                unit: "count" | "percent";
+                /** @description The whole that the value is a part of */
+                of?: number;
+                /** @description Somebody should look at it */
+                attention: boolean;
+                /** @description The page of the console that shows the same things */
+                path: string;
+            }[];
+            /** @description API tokens that work and have an end. Only for an administrator. */
+            keys?: {
+                /** @enum {string} */
+                key: "apiToken";
+                /** @description The name that an administrator gave */
+                name: string;
+                /**
+                 * Format: date
+                 * @description The day in UTC
+                 */
+                expiresOn: string;
+                path: string;
+            }[];
         };
         /** @description A model and the connected nodes that have it. */
         ModelInfo: {
@@ -2336,6 +2390,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Overview"];
+                };
+            };
+            401: components["responses"]["E401"];
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartPageSummary"];
                 };
             };
             401: components["responses"]["E401"];

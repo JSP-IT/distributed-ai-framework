@@ -56,7 +56,8 @@ Security fixes go to the latest release.
 - **Audit log:** sign-ins and changes of nodes, jobs, workloads and access. The database refuses to change or delete the
   entries.
 - **Browser:** a Content Security Policy without inline scripts or styles, no framing, no caching of API answers, and a
-  header that other sites cannot send in every change.
+  header that other sites cannot send in every change. With `SUMMARY_ORIGIN` one other address can read
+  [a few numbers](docs/api.md#a-summary-for-a-common-start-page), and nothing else.
 - **Repository:** gitleaks scans the full history on every change and weekly. Every change runs `govulncheck` on the Go
   code and `npm audit` over all packages of the console. Dependabot follows both, the images and the workflow actions.
 

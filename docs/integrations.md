@@ -30,6 +30,9 @@ appearance. A common start page makes the cookie `workbench_preferences` for the
 The console never makes the cookie, and ignores one whose `domain` is not its own address or a parent of it. Without it
 everything works as before. The cookie has nothing secret, and it has no effect on who may do what.
 
+The start page can also show a few numbers of this application, such as how many nodes are ready, when `SUMMARY_ORIGIN` has
+its address: see [the summary](api.md#a-summary-for-a-common-start-page).
+
 ## A pattern for orchestrators
 
 1. Make an `operator` token with the lowest classification that is enough.

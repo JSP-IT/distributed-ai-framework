@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { call, useAct, useGet, useList, type Attempt, type Job, type Results, type Stage, type Task, type TaskDetail } from '../api.ts';
 import { useMe } from '../App.tsx';
 import { Bars, Parts } from '../charts.tsx';
@@ -47,15 +47,21 @@ export function JobTable({ jobs }: { jobs: Job[] }) {
 export function JobsPage() {
   const { t } = useI18n();
   const { operator } = useMe();
-  const [status, setStatus] = useState('');
+  const choices: [string, string][] = [['', t('common.all')], ['queued,running', t('jobs.open')], ['succeeded', t('status.succeeded')], ['partial,failed', t('jobs.problems')], ['cancelled', t('status.cancelled')]];
+  // The status is in the address, so that another page can link to the open or the failed jobs.
+  const [address, setAddress] = useSearchParams();
+  const asked = address.get('status') ?? '';
+  const status = choices.some(([v]) => v === asked) ? asked : '';
   const [search, setSearch] = useState('');
-  const [after, setAfter] = useState<string[]>([]);
+  const [pages, setPages] = useState({ status, after: [] as string[] });
+  const after = pages.status === status ? pages.after : [];
+  const setAfter = (list: string[]) => setPages({ status, after: list });
   const size = 25;
   const jobs = useList<Job>(`/jobs?limit=${size}&status=${status}&search=${encodeURIComponent(search)}&after=${after.at(-1) ?? ''}`);
   return (
     <Page title={t('nav.jobs')} actions={operator && <Link className="button primary" to="/jobs/new">{t('jobs.new')}</Link>}>
       <div className="filters">
-        <Choice label={t('common.status')} value={status} onChange={(v) => { setStatus(v); setAfter([]); }} options={[['', t('common.all')], ['queued,running', t('jobs.open')], ['succeeded', t('status.succeeded')], ['partial,failed', t('jobs.problems')], ['cancelled', t('status.cancelled')]]} />
+        <Choice label={t('common.status')} value={status} onChange={(v) => { setAddress(v ? { status: v } : {}, { replace: true }); setAfter([]); }} options={choices} />
         <input type="search" aria-label={t('jobs.search')} placeholder={t('jobs.search')} value={search} onChange={(e) => { setSearch(e.target.value); setAfter([]); }} />
       </div>
       <Loaded query={{ data: jobs.items, error: jobs.error }} empty={t('jobs.empty')}>{(list) => <JobTable jobs={list} />}</Loaded>
