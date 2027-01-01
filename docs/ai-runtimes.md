@@ -27,6 +27,9 @@ providers:
 A provider without `external` can only be at a loopback, private or link-local address. The agent checks the address when
 it connects, after the name has been resolved.
 
+**Speed:** `dafctl bench --model gemma3:4b` measures how fast a model answers on your computers, and compares models and
+computers with each other ([benchmarks](../benchmarks/README.md)). It does not tell how good the answers are.
+
 **Embeddings** of different models cannot be compared. Give the model's name in the job, so that every node uses the same.
 
 **Graphics:** with `allowGpu: false` the agent asks Ollama to use the processor only. Other runtimes decide when they

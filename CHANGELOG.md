@@ -9,6 +9,15 @@ All notable changes to this project are documented in this file. The format is b
 ### Changed
 
 - The documents tell that Ollama has been tried with real models, and what has not.
+- `dafctl bench` compares your own computers and models ([benchmarks/README.md](benchmarks/README.md)): one or more models
+  with `--model`, fixed sets of prompts in English and Finnish with short and long answers, a warm-up that is not in the
+  results, and output tokens per second from end to end. It measures also a cluster of one computer, and named computers
+  alone with `--only`. Failed and repeated tasks are counted and do not end the run. `--json` and `--markdown` write the
+  results to a file without the names of the computers, and `dafctl bench compare` compares two files that did the same
+  work.
+- The benchmark with a model now sends prompts (`inference.batch`) and not texts to summarize, 12 tasks in a round if
+  `--items` does not tell, so its numbers are not comparable with the earlier ones. With many models to choose from, it asks
+  for `--model`.
 
 ## [0.2.0] - 2026-12-27
 
