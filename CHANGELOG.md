@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
 ### Added
 
 - `GET /api/v1/summary`: a few numbers for a common start page of several applications, and the days when API tokens end
@@ -92,6 +94,7 @@ Found after the code was published and before the first release:
   an API key in a wrong place.
 - Strange numbers from `nvidia-smi` and other sources of measurements are unknown or bounded, not wrapped around.
 
-[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/JSP-IT/distributed-ai-framework/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/JSP-IT/distributed-ai-framework/releases/tag/v0.1.0
