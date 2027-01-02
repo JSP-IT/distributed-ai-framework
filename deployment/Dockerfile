@@ -17,7 +17,7 @@ COPY --from=console /src/dashboard/dist ./dashboard/dist
 COPY --from=console /console-licenses.txt /tmp/
 RUN mkdir -p /out/licenses && cp LICENSE NOTICE /out/licenses/ \
   && go run ./scripts/licenses -o /out/licenses/THIRD-PARTY-LICENSES.txt /tmp/console-licenses.txt
-ARG TARGETOS TARGETARCH VERSION=0.3.0-dev
+ARG TARGETOS TARGETARCH VERSION=0.3.1-dev
 ENV CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOFLAGS=-trimpath
 RUN go build -ldflags "-s -w -X github.com/JSP-IT/distributed-ai-framework/internal/version.Version=$VERSION" \
       -o /out/ ./controller/cmd/daf-controller ./agent/cmd/daf-agent ./client/cmd/dafctl \
