@@ -2,7 +2,7 @@ A small release: a computer that has been off for a long time now tells how it g
 
 ## What is new
 
-- **When the certificate of a computer has expired**, because the computer was off for over 30 days, the agent's log and `daf-agent status` tell it and how to join again. Before, the agent only failed to connect. The [guide](https://github.com/JSP-IT/distributed-ai-framework/blob/v0.3.1/docs) has the same steps.
+- **When the certificate of a computer has expired**, because the computer was off for over 30 days, the agent's log and `daf-agent status` tell it and how to join again. Before, the agent only failed to connect. The [guide](https://github.com/JSP-IT/distributed-ai-framework/blob/v0.3.1/docs/installation.md#a-computer-that-was-off-for-over-30-days) has the same steps.
 - **Fixed:** a computer that was approved at the very moment when it asked to join could leave its notification *is waiting for approval* open.
 - The pictures of the documents show the console as it is now.
 
