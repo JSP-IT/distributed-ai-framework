@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Fixed
+
+- A computer that was approved at the very moment when it asked to join could leave its notification *is waiting for approval* open.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

@@ -110,13 +110,16 @@ func (e *Engine) Enroll(ctx context.Context, address string, r *nodev1.EnrollReq
 		if err != nil {
 			return err
 		}
+		// With the request, so that a quick decision finds the notification and closes it.
+		if _, err := tx.Exec(ctx, `insert into notifications (kind, severity, params) values ('enrollment_waiting', 'info', $1)`, toJSON(map[string]any{"node": name})); err != nil {
+			return err
+		}
 		return audit(ctx, tx, Actor{Name: "node:" + name, Address: address}, "enrollment.request", id, map[string]any{"consentBy": consent, "keyFingerprint": fingerprint})
 	})
 	if err != nil {
 		return "", "", err
 	}
-	e.notify(ctx, "enrollment_waiting", "info", nil, nil, map[string]any{"node": name})
-	e.Publish("enrollments")
+	e.Publish("enrollments", "notifications")
 	return id, secret, nil
 }
 
