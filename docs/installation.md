@@ -59,6 +59,26 @@ The owner's commands work on the computer itself, also without a connection:
 
 Changes under `limits` take effect within a second, without a restart.
 
+### A computer that was off for over 30 days
+
+The certificate of a node lasts for 30 days (`DAF_NODE_CERT_DAYS`), and the agent renews it while it is connected. After a longer
+break the controller does not accept the node any more. The agent's log and `daf-agent status` tell it. To join again:
+
+1. An administrator makes a new token under **Enrollment**, and revokes the old node.
+2. On the computer, as the same user as at the first time:
+
+   ```bash
+   daf-agent leave
+   daf-agent enroll                              # asks for the new token and waits for the approval
+   daf-agent resume                              # leaving stopped the tasks
+   ```
+
+3. Restart the agent, for example with `systemctl restart daf-agent`.
+
+The configuration and its limits stay. What an administrator had set for the old node, such as its labels, limits and highest
+classification, is set again for the new one. In Docker run `docker exec daf-agent daf-agent leave` and `docker exec daf-agent daf-agent
+resume`, then remove the container and start a new one on the same volume with the new token in `DAF_ENROLL_TOKEN`.
+
 ## Agent on Linux
 
 x64 and ARM64, systemd. As root, in the folder of the archive:

@@ -17,7 +17,7 @@ Environment variables. Those marked *secret* can also come from a file: `DAF_SEC
 | `DAF_GRPC_NAMES` | `localhost,127.0.0.1` | Names and addresses that agents use; they go into the controller's certificate |
 | `DAF_HEARTBEAT_SECONDS` | `5` | How often agents report (1–60) |
 | `DAF_LEASE_SECONDS` | `30` | How long a silent node keeps its tasks (at least two heartbeats) |
-| `DAF_NODE_CERT_DAYS` | `30` | Life of a node's certificate (1–365). A node that is off for longer must enroll again |
+| `DAF_NODE_CERT_DAYS` | `30` | Life of a node's certificate (1–365). A node that is off for longer must [join again](installation.md#a-computer-that-was-off-for-over-30-days) |
 | `DAF_HISTORY_DAYS` | `90` | Finished jobs are deleted after this; `0` keeps them |
 | `DAF_METRICS_DAYS` | `14` | Measurements of the nodes |
 

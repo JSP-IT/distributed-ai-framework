@@ -6,6 +6,11 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- When the certificate of a node has expired, because the computer was off for over 30 days, the agent's log and `daf-agent status` tell
+  it and how to join again. The guide has the same steps.
+
 ### Fixed
 
 - A computer that was approved at the very moment when it asked to join could leave its notification *is waiting for approval* open.
