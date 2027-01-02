@@ -165,6 +165,9 @@ func owner(o *agent.Owner, command string) error {
 			fmt.Printf("The agent does not seem to be running (last seen %s ago).\n", age.Round(time.Second))
 		}
 		fmt.Printf("Node:        %s (%s)\nController:  %s, %s\n", s.Name, s.NodeID, s.Controller, s.Connection)
+		if !s.Certificate.IsZero() && time.Now().After(s.Certificate) {
+			fmt.Printf("Certificate: expired %s. %s.\n", s.Certificate.Local().Format("2006-01-02 15:04"), agent.Rejoin)
+		}
 		if s.Accepting {
 			fmt.Println("New tasks:   yes")
 		} else {

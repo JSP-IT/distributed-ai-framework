@@ -182,12 +182,18 @@ func (a *Agent) Run(ctx context.Context, token, tokenFile string) error {
 			id, wait = next, time.Second
 			continue
 		}
-		if status.Code(err) == codes.Unauthenticated {
-			// Revoked, or the certificate has expired. Nothing here can change it, but an administrator can.
+		switch ended := id.Expires(); {
+		case !ended.IsZero() && time.Now().After(ended):
+			// The computer was off, or without a connection, for so long that the certificate was not renewed. Waiting does not help.
+			a.log.Error("the certificate of this node has expired, so the controller does not accept it. "+Rejoin, "expired", ended.Format(time.RFC3339), "error", status.Convert(err).Message())
+			a.stopTasks(errRevoked)
+			wait = max(wait, 30*time.Second)
+		case status.Code(err) == codes.Unauthenticated:
+			// Revoked. Nothing here can change it, but an administrator can.
 			a.log.Error("the controller does not accept this node any more", "error", status.Convert(err).Message())
 			a.stopTasks(errRevoked)
 			wait = max(wait, 30*time.Second)
-		} else {
+		default:
 			a.log.Warn("no connection to the controller", "error", err)
 		}
 		if time.Since(began) > time.Minute {
@@ -202,6 +208,9 @@ func (a *Agent) Run(ctx context.Context, token, tokenFile string) error {
 		wait = min(30*time.Second, wait*2)
 	}
 }
+
+// Rejoin tells the owner what to do when the certificate has expired.
+const Rejoin = "If the clock of this computer is right, join again: run daf-agent leave, get a new token from an administrator, run daf-agent enroll and daf-agent resume, and restart the agent"
 
 var (
 	errShutdown  = errors.New("agent_shutdown")
@@ -665,9 +674,7 @@ func (a *Agent) writeStatus(connection string, id *local.Identity) {
 		}
 	}
 	a.mu.Unlock()
-	if c, err := id.Certificate(); err == nil {
-		s.Certificate = c.Leaf.NotAfter
-	}
+	s.Certificate = id.Expires()
 	if err := a.dir.SaveStatus(s); err != nil {
 		a.log.Warn("the status file could not be written", "error", err)
 	}

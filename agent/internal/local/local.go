@@ -96,6 +96,15 @@ func (id *Identity) Certificate() (*tls.Certificate, error) {
 	return &c, err
 }
 
+// Expires tells when the certificate ends; zero without one.
+func (id *Identity) Expires() time.Time {
+	c, err := id.Certificate()
+	if err != nil {
+		return time.Time{}
+	}
+	return c.Leaf.NotAfter
+}
+
 // Pool has the only authority that the agent trusts.
 func Pool(caPEM string) (*x509.CertPool, error) {
 	p := x509.NewCertPool()
